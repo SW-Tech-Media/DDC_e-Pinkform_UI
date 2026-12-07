@@ -116,10 +116,10 @@ const snack = ref({ show: false, text: "" });
 const notify = (text) => (snack.value = { show: true, text });
 
 // บันทึกผลแล้วกลับไปหน้ารายการคำขอ (หน้ารายการแจ้งผลด้วย Snackbar)
-// เปิดแท็บที่คำขอย้ายไป (อนุมัติ → รอการชำระเงิน · ไม่อนุมัติ → ไม่อนุมัติ)
+// เปิดแท็บที่คำขอย้ายไป (อนุมัติ Bill Payment → รอการชำระเงิน · อนุมัติหักบัญชีอัตโนมัติ → อนุมัติแล้ว · ไม่อนุมัติ → ไม่อนุมัติ)
 const backToList = (tab) => router.push({ name: "admin-requests", query: { decided: refNo.value, tab } });
 const confirmDecision = () => {
-  if (previewMode.value === "approve" && store.approve(refNo.value, session.user.name)) backToList("awaitingPayment");
+  if (previewMode.value === "approve" && store.approve(refNo.value, session.user.name)) backToList(store.statusOf(refNo.value));
   if (previewMode.value === "reject" && store.reject(refNo.value, session.user.name)) backToList("rejected");
 };
 const undo = (reason) => {

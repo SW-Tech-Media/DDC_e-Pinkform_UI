@@ -69,7 +69,7 @@ export const ebxmlText = {
     body: "ข้อความแจ้งสถานะ (DDCPFREQ_ACCEPT) และคำสั่งชำระที่เกิดจากการอนุมัติ / ไม่อนุมัติ / ยกเลิกการอนุมัติ อยู่นอกวันที่ที่เลือก",
     show: "แสดงทุกวันที่",
   },
-  viaNsw: "ทุกข้อความรับ-ส่งผ่าน NSW · * ยังไม่กำหนดรหัสข้อความ แสดงชื่อ Action ของ ebXML แทน",
+  viaNsw: "ข้อความกับ NSP / e-Licensing รับ-ส่งผ่าน NSW · ข้อความกับธนาคารรับ-ส่งตรงผ่าน Payment Gateway · * ยังไม่กำหนดรหัสข้อความ แสดงชื่อ Action ของ ebXML แทน",
   // บรรทัดรองของข้อความที่ยังไม่มีรหัส — "Action: PaymentOrder"
   actionLine: (action) => `Action: ${action}`,
   detail: {

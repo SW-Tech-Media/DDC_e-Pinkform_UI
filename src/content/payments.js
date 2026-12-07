@@ -3,12 +3,13 @@
 export const paymentsText = {
   breadcrumb: [{ title: "การเงิน" }, { title: "ติดตามการชำระเงิน" }],
   title: "ติดตามการชำระเงินค่าบริการ",
-  description: "ตรวจสอบคำสั่งชำระเงิน (Bill Payment) และผลการชำระเงินที่ได้รับจากธนาคารผ่านระบบ NSW",
+  description: "ตรวจสอบคำสั่งชำระเงิน (Bill Payment / หักบัญชีอัตโนมัติ) และผลการชำระเงินที่ธนาคารส่งตรงมายังระบบผ่าน Payment Gateway",
   // การ์ดสรุป — ตัวเลขคำนวณจากรายการชำระ (PaymentsView)
   kpis: {
     received: { icon: "far fa-credit-card", tone: "green", label: "ยอดรับชำระวันนี้ (บาท)", caption: (n) => `${n} รายการ` },
     pending: { icon: "far fa-clock", tone: "amber", label: "รอการชำระเงิน", caption: (sum) => `ยอดรวม ${sum} บาท` },
-    failed: { icon: "fas fa-triangle-exclamation", tone: "red", label: "ชำระไม่สำเร็จวันนี้", caption: "แจ้งผู้ประกอบการผ่าน NSW" },
+    // เกิดได้เฉพาะหักบัญชีอัตโนมัติ (Flow 7.1) — Bill Payment ที่ยังไม่ชำระ ธนาคารไม่แจ้งผล (Flow 7)
+    failed: { icon: "fas fa-triangle-exclamation", tone: "red", label: "หักบัญชีไม่สำเร็จวันนี้", caption: "ปฏิเสธการออกใบรับรองฯ · แจ้งผ่าน NSW" },
     receipts: {
       icon: "fas fa-file-invoice-dollar",
       tone: "teal",
@@ -51,13 +52,14 @@ export const paymentsText = {
   detail: {
     title: "รายละเอียดการชำระเงิน",
     payer: "ข้อมูลผู้ชำระ",
-    bill: "ข้อมูลคำสั่งชำระเงิน (Bill Payment)",
+    bill: "ข้อมูลคำสั่งชำระเงิน",
     result: "ผลการชำระเงินจากธนาคาร",
     fields: {
       id: "เลขที่อ้างอิง",
       requestNo: "เลขที่ใบคำขอ",
       company: "ชื่อบริษัท",
       taxId: "เลขผู้เสียภาษี",
+      method: "วิธีชำระ",
       ref1: "Ref.1 (ใบกำกับสินค้า)",
       ref2: "Ref.2",
       bank: "ธนาคาร",
@@ -67,10 +69,14 @@ export const paymentsText = {
       receiptNo: "เลขที่ใบเสร็จรับเงิน",
       status: "สถานะ",
     },
-    failedNote: "ธนาคารแจ้งผลการชำระไม่สำเร็จ ระบบแจ้งผู้ประกอบการผ่าน NSW ให้ชำระใหม่แล้ว",
-    pendingNote: "รอผลการชำระเงินจากธนาคารผ่านระบบ NSW",
+    // Flow 7.1 ขั้น 9.1 — สถานะสิ้นสุด ผู้ประกอบการต้องยื่นคำขอใหม่
+    failedNote: "ธนาคารแจ้งผลหักบัญชีอัตโนมัติไม่สำเร็จ ระบบปฏิเสธการออกใบรับรองฯ และแจ้งผู้ประกอบการผ่าน NSW แล้ว · ผู้ประกอบการต้องยื่นคำขอใหม่",
+    pendingNote: {
+      bill: "ธนาคารส่ง Bill Payment ให้ผู้ประกอบการผ่าน NSW แล้ว · รอผลการชำระเงินที่ธนาคารส่งตรงมายังระบบผ่าน Payment Gateway",
+      debit: "ส่งคำสั่งหักบัญชีไปยังธนาคารผ่าน Gateway แล้ว · รอธนาคารยืนยันผลการหักบัญชี",
+    },
     cancelledTitle: "ยกเลิกคำสั่งชำระเงินแล้ว",
-    cancelledNote: (at, reason) => `เจ้าหน้าที่ยกเลิกการอนุมัติคำขอเมื่อ ${at} · เหตุผล: ${reason} · แจ้งยกเลิกคำสั่งชำระไปยังธนาคารผ่าน NSW แล้ว`,
+    cancelledNote: (at, reason) => `เจ้าหน้าที่ยกเลิกการอนุมัติคำขอเมื่อ ${at} · เหตุผล: ${reason} · แจ้งยกเลิกคำสั่งชำระไปยังธนาคารผ่าน Payment Gateway แล้ว`,
     empty: "–",
   },
   report: {
@@ -79,7 +85,7 @@ export const paymentsText = {
     rows: {
       paid: "ชำระแล้ว",
       pending: "รอการชำระเงิน",
-      failed: "ไม่สำเร็จ",
+      failed: "หักบัญชีไม่สำเร็จ",
       cancelled: "ยกเลิกคำสั่งชำระ",
       total: "รวมทั้งหมด",
     },

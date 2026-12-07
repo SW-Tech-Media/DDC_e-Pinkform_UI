@@ -20,7 +20,7 @@ export const emailText = {
   subjects: {
     invalid: (ref) => `${tag} คำขอ ${ref} ข้อมูลไม่ถูกต้อง กรุณาแก้ไขและยื่นใหม่`,
     rejected: (ref) => `${tag} แจ้งผลการพิจารณา: ไม่อนุมัติคำขอ ${ref}`,
-    paymentFailed: (ref) => `${tag} การชำระเงินค่าบริการไม่สำเร็จ คำขอ ${ref}`,
+    paymentFailed: (ref) => `${tag} หักบัญชีค่าบริการอัตโนมัติไม่สำเร็จ คำขอ ${ref}`,
   },
   summaries: {
     invalid: ({ ref, invoice, reason }) =>
@@ -28,6 +28,6 @@ export const emailText = {
     rejected: ({ ref, invoice, reason, note }) =>
       `คำขอ ${ref} (Invoice ${invoice}) ไม่ได้รับการอนุมัติ เหตุผล: ${reason}${note ? ` · ${note}` : ""} · แก้ไขแล้วยื่นคำขอใหม่ผ่าน NSW`,
     paymentFailed: ({ ref, invoice, bank, amount }) =>
-      `${bank} แจ้งผลการชำระค่าบริการ ${formatMoney(amount)} บาท ของคำขอ ${ref} (Invoice ${invoice}) ไม่สำเร็จ · ระบบปฏิเสธการออกใบรับรองฯ ของคำขอนี้`,
+      `${bank} แจ้งผลหักบัญชีค่าบริการอัตโนมัติ ${formatMoney(amount)} บาท ของคำขอ ${ref} (Invoice ${invoice}) ไม่สำเร็จ · ระบบปฏิเสธการออกใบรับรองฯ ของคำขอนี้ · กรุณาตรวจสอบบัญชีที่ลงทะเบียนไว้แล้วยื่นคำขอใหม่`,
   },
 };

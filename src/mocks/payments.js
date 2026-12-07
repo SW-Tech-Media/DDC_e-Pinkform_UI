@@ -1,18 +1,18 @@
 // ข้อมูลจำลองหน้า D13 · ติดตามการชำระเงิน (ตาม Figma node 19:3539)
 // รายการชำระสร้างจากคำขอที่เจ้าหน้าที่อนุมัติแล้ว (requestDetails[ref].payment) — ไม่มีรายการที่อ้างคำขอที่ไม่มีอยู่
 // หน้าจออ่านผ่าน usePaymentsStore().all ซึ่งรวมคำสั่งชำระที่เกิดจากการอนุมัติในรอบนี้ด้วย
-// ชั่วคราวจนกว่าจะมี API: backend เป็นผู้สร้างคำสั่งชำระเมื่ออนุมัติ และรับผลชำระจากธนาคารผ่าน NSW
+// ชั่วคราวจนกว่าจะมี API: backend ขอสร้าง Bill Payment / ส่งคำสั่งหักบัญชีที่ธนาคารเมื่ออนุมัติ และรับผลชำระที่ธนาคารส่งตรงมาผ่าน Payment Gateway (Flow 7 / 7.1)
 import { banks } from "./banks.js";
-import { paymentRefOf, requestDetails, requests } from "./requests.js";
+import { paymentRefOf, payMethods, requestDetails, requests } from "./requests.js";
 import { operators } from "./operators.js";
 import { MOCK_TODAY } from "@/utils/clock.js";
 
-export { banks };
+export { banks, payMethods };
 
 export const paymentToday = MOCK_TODAY;
 
 // ธนาคารของคำสั่งชำระที่เกิดจากการอนุมัติในรอบนี้ (คำขอรอพิจารณายังไม่มีข้อมูลธนาคาร)
-// ชั่วคราวจนกว่าจะมี API — ธนาคาร / Ref.2 จริงได้จากผลตอบกลับของธนาคารผ่าน NSW
+// ชั่วคราวจนกว่าจะมี API — ธนาคาร / Ref.2 จริงได้จาก Bill Payment ที่ธนาคารส่งกลับ (Flow 7 ขั้น 7)
 export const defaultBillBankCode = "006";
 
 // สถานะการชำระเงิน → ข้อความ + tone ของ StatusBadge
@@ -20,7 +20,8 @@ export const defaultBillBankCode = "006";
 export const paymentStatuses = {
   pending: { label: "รอการชำระเงิน", tone: "warning" },
   paid: { label: "ชำระแล้ว", tone: "success" },
-  failed: { label: "ไม่สำเร็จ", tone: "danger" },
+  // failed เกิดได้เฉพาะหักบัญชีอัตโนมัติ (Flow 7.1) — Bill Payment ที่ยังไม่ชำระ ธนาคารไม่แจ้งผล (Flow 7)
+  failed: { label: "หักบัญชีไม่สำเร็จ", tone: "danger" },
   cancelled: { label: "ยกเลิกคำสั่งชำระ", tone: "neutral" },
 };
 
@@ -48,6 +49,7 @@ export function paymentRow(ref, p, seq = 1) {
     ref2: String(seq).padStart(3, "0"),
     bankCode: p.bankCode,
     amount: p.amount,
+    method: p.method ?? r.payMethod,
     status: p.status,
     ...(p.paidAt ? { paidAt: p.paidAt, receiptNo: d.receipt.no } : {}),
     ...(p.failedAt ? { failedAt: p.failedAt } : {}),

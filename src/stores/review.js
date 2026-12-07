@@ -4,16 +4,21 @@
 // ชั่วคราวจนกว่าจะมี API: backend เป็นผู้ตรวจกฎ (Checklist ครบ, ประเภทข้อความตอบกลับ, ช่วงยกเลิก 15 นาที) และเปลี่ยนสถานะคำขอ
 import { defineStore } from "pinia";
 import { checklistItems, defaultReplyCode, replyMessages, undoWindowMinutes } from "@/mocks/review.js";
-import { emailEvent, emailNotice, requestDetails, requestStatuses, requests } from "@/mocks/requests.js";
+import { emailEvent, emailNotice, requestDetails, requestStatuses, requests, serviceFee } from "@/mocks/requests.js";
+import { banks } from "@/mocks/banks.js";
 import { reviewText } from "@/content/review.js";
 import { useAuditStore } from "@/stores/audit.js";
 import { usePaymentsStore } from "@/stores/payments.js";
-import { nowThaiIso } from "@/utils/format.js";
+import { formatMoney, nowThaiIso } from "@/utils/format.js";
 import { nowMs } from "@/utils/clock.js";
 
 // ref / code มาจาก URL (/admin/requests/:ref, ?decided=) — อ่านผ่าน own() ที่ใช้ Object.hasOwn กันชื่อ property ที่สืบทอดมา เช่น "constructor"
 const own = (obj, key) => (typeof key === "string" && Object.hasOwn(obj, key) ? obj[key] : undefined);
 const statusByRef = Object.fromEntries(requests.map((r) => [r.ref, r.status]));
+const methodByRef = Object.fromEntries(requests.map((r) => [r.ref, r.payMethod]));
+// สถานะทันทีหลังอนุมัติในรอบนี้ — Bill Payment: ธนาคารส่ง Bill Payment กลับแล้ว = รอการชำระเงิน (Flow 7 ขั้น 8)
+// หักบัญชีอัตโนมัติ: คงเป็น "เจ้าหน้าที่อนุมัติ" จนธนาคารยืนยันผลการหักบัญชี (Flow 7.1 ขั้น 6–9)
+const approvedStatusOf = (ref) => (methodByRef[ref] === "debit" ? "approved" : "awaitingPayment");
 const replyByCode = Object.fromEntries(replyMessages.map((m) => [m.code, m]));
 const replyLabel = (code) => (own(replyByCode, code) ? reviewText.reply.item(replyByCode[code]) : null);
 const S = (key) => requestStatuses[key].label;
@@ -59,12 +64,13 @@ export const useReviewStore = defineStore("review", {
       return { ...d, exporter: { ...d.exporter, ...e.exporter }, consignee: { ...d.consignee, ...e.consignee } };
     },
     // สถานะปัจจุบัน (key ใน requestStatuses) — ผลที่เจ้าหน้าที่บันทึกในรอบนี้มาก่อนสถานะในข้อมูลจำลอง
-    // อนุมัติในรอบนี้ = "รอการชำระเงิน" ทันที เพราะระบบสร้างและส่งคำสั่งชำระทันทีที่อนุมัติ (Flow 7 ขั้น 6–7, Flow 9 ขั้น 4 → 5)
+    // อนุมัติในรอบนี้: Bill Payment = "รอการชำระเงิน" เมื่อธนาคารส่ง Bill Payment กลับ (ข้อมูลจำลองถือว่าธนาคารตอบทันที · Flow 7 ขั้น 6–8)
+    //   หักบัญชีอัตโนมัติ = "เจ้าหน้าที่อนุมัติ" จนธนาคารยืนยันผล (Flow 7.1)
     // ระหว่างนี้ยังยกเลิกการอนุมัติได้ภายใน 15 นาที (undoDeadline) — ยกเลิกแล้วคำสั่งชำระถูกยกเลิกและคำขอกลับไปรอพิจารณา
     statusOf: (state) => (ref) => {
       const dec = own(state.records, ref)?.decision;
       if (!dec || dec.seeded) return own(statusByRef, ref);
-      return dec.type === "approved" ? "awaitingPayment" : dec.type;
+      return dec.type === "approved" ? approvedStatusOf(ref) : dec.type;
     },
     undoDeadline: (state) => (ref) => {
       const dec = own(state.records, ref)?.decision;
@@ -115,18 +121,21 @@ export const useReviewStore = defineStore("review", {
       if (r.replyCode && own(replyByCode, r.replyCode)?.type !== "approve") return false;
       const at = nowThaiIso();
       const payment = usePaymentsStore().createOrder(ref, at);
-      r.decision = { type: "approved", at, by, replyCode: r.replyCode, note: r.note, paymentId: payment.id };
-      r.events.unshift(
-        {
-          status: "awaitingPayment",
-          detail: reviewText.history.orderedDetail(payment.ref1, payment.ref2, payment.id),
-          at,
-          by: reviewText.history.system,
-        },
-        { event: "approved", detail: reviewText.history.approvedDetail(r.checks.length, checklistItems.length), at, by }
-      );
+      const h = reviewText.history;
+      const bank = `${banks[payment.bankCode]} (${payment.bankCode})`;
+      const fee = formatMoney(serviceFee);
+      r.decision = { type: "approved", at, by, replyCode: r.replyCode, note: r.note, paymentId: payment.id, method: payment.method };
+      // ใหม่ → เก่า: Bill Payment = ขอสร้าง Bill Payment → ธนาคารออก Bill Payment [รอการชำระเงิน] · หักบัญชี = ส่งคำสั่งหักบัญชี
+      const payEvents =
+        payment.method === "debit"
+          ? [{ event: "debitOrdered", detail: h.debitOrderedDetail(fee, bank, payment.id), at, by: h.system }]
+          : [
+              { status: "awaitingPayment", detail: h.orderedDetail(payment.ref1, payment.ref2, payment.id, bank), at, by: h.bank },
+              { event: "billRequested", detail: h.billRequestedDetail(fee, bank), at, by: h.system },
+            ];
+      r.events.unshift(...payEvents, { event: "approved", detail: h.approvedDetail(r.checks.length, checklistItems.length), at, by });
       useAuditStore().record("requests", "approve", `${ref} ${requestDetails[ref].exporter.nameTh}`, [
-        { field: reviewText.audit.status, before: S("pending"), after: S("awaitingPayment") },
+        { field: reviewText.audit.status, before: S("pending"), after: S(approvedStatusOf(ref)) },
         { field: reviewText.audit.reply, before: null, after: replyLabel(r.replyCode) },
         ...(r.note ? [{ field: reviewText.audit.note, before: null, after: r.note }] : []),
         { field: reviewText.audit.payment, before: null, after: reviewText.audit.paymentValue(payment.id, payment.ref1) },
@@ -166,7 +175,7 @@ export const useReviewStore = defineStore("review", {
       r.decision = null;
       r.events.unshift({ event: "undone", detail: reviewText.history.undoneDetail(reason, cancelled?.id), at, by });
       useAuditStore().record("requests", "undoApprove", `${ref} ${requestDetails[ref].exporter.nameTh}`, [
-        { field: reviewText.audit.status, before: S("awaitingPayment"), after: S("pending") },
+        { field: reviewText.audit.status, before: S(approvedStatusOf(ref)), after: S("pending") },
         ...(cancelled
           ? [{ field: reviewText.audit.payment, before: reviewText.audit.paymentValue(cancelled.id, cancelled.ref1), after: reviewText.audit.paymentCancelled }]
           : []),

@@ -55,7 +55,7 @@ const submit = async () => {
 
 <template>
   <AlertBox tone="success" :title="t.approved(formatDateTime(decision.at), decision.by)" class="mb-6">
-    {{ t.approvedNote(decision.paymentId) }}
+    {{ t.approvedNote(decision.paymentId, decision.method) }}
     <template #aside>
       <div v-if="left > 0" class="d-flex flex-wrap align-center justify-end ga-3">
         <div class="text-end">

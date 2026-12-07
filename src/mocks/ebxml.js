@@ -1,8 +1,9 @@
 // ข้อมูลจำลองหน้า D16 · ติดตามการรับ-ส่งข้อความ ebXML (B-17 — ตาม Figma node 22:4793)
 // Transaction Log สร้างจากคำขอใน mocks/requests.js (ประวัติสถานะ / คำสั่งชำระ / ใบรับรองฯ) และคำขอขึ้นทะเบียนใน mocks/thnsw.js
 // จึงอ้างเฉพาะคำขอ / เลขที่อ้างอิงการชำระ / ทะเบียนที่มีอยู่จริง และมีข้อความเท่าที่คำขอนั้นไปถึง (คำขอรอพิจารณาไม่มีคำสั่งชำระ / ใบรับรองฯ)
-// ชื่อข้อความตาม Flow 10 / 11 (mocks/message-types.js) · ทุกข้อความรับ-ส่งผ่าน NSW ด้วย CPA เดียว (Flow 3 / 10 / 11)
-//   รวมคำสั่งชำระ (3.1) และผลชำระ (4.1) ที่ส่งผ่าน NSW ไปธนาคาร ไม่ส่งตรง — รอยืนยัน Q-10 (ชื่อข้อความฝั่งธนาคารตาม TOR 10.2)
+// ชื่อข้อความตาม Flow 10 / 11 (mocks/message-types.js) · ข้อความกับ NSP / e-Licensing รับ-ส่งผ่าน NSW (NSW_DDC_CPA_v2)
+//   ข้อความกับธนาคาร (คำขอสร้าง Bill Payment 3.1, Bill Payment 3.2, ผลชำระ 4.1 · คำสั่ง / ผลหักบัญชีอัตโนมัติ) รับ-ส่งตรงผ่าน Payment Gateway
+//   ด้วย CPA ของธนาคารนั้น ไม่ผ่าน NSW (Flow 7 ขั้น 6–10, Flow 7.1 ขั้น 7–9) — ชื่อข้อความฝั่งธนาคารรอยืนยัน Q-10 (TOR 10.2)
 // ชั่วคราวจนกว่าจะมี API: backend อ่าน Transaction Log จาก ebXML Gateway
 import { banks } from "./banks.js";
 import { messageTypes } from "./message-types.js";
@@ -101,9 +102,9 @@ const msg = (typeKey, o) => {
     status: signature ? statusOf[o.kind] : "error",
     ...(o.kind === "retry" ? { retry: 3 } : {}),
     header: {
-      from: direction === "in" ? NSW : DDC,
-      to: direction === "in" ? DDC : NSW,
-      cpaId: NSW_CPA,
+      from: direction === "in" ? (o.party ?? NSW) : DDC,
+      to: direction === "in" ? DDC : (o.party ?? NSW),
+      cpaId: o.cpaId ?? NSW_CPA,
       conversationId: o.requestRef,
       service: type.service,
       action: type.action,
@@ -120,7 +121,7 @@ const toNsp = "DDC → NSW → NSP";
 const accept = (req, at, step, note) =>
   msg("DDCPFREQ_ACCEPT", { requestRef: req.ref, reference: req.ref, at, kind: "out", step, note, route: toNsp, sender: DDC, receiver: NSP });
 
-// ข้อความคำสั่งชำระ / ผลชำระของคำขอ ผ่าน NSW ไป-กลับธนาคาร — payRef = เลขที่อ้างอิงการชำระ (แถวใน B-11)
+// ข้อความกับธนาคารของคำขอ ตรงผ่าน Payment Gateway (ไม่ผ่าน NSW) — payRef = เลขที่อ้างอิงการชำระ (แถวใน B-11)
 const payMessage = (requestRef, payRef, bankCode) => {
   const bank = `${banks[bankCode]} (${bankCode})`;
   const bankParty = `BANK-${bankCode}`;
@@ -131,9 +132,11 @@ const payMessage = (requestRef, payRef, bankCode) => {
       at,
       kind,
       note,
-      route: kind === "in" ? `${bank} → NSW → DDC` : `DDC → NSW → ${bank}`,
+      route: kind === "in" ? `${bank} → DDC (Payment Gateway)` : `DDC → ${bank} (Payment Gateway)`,
       sender: kind === "in" ? bankParty : DDC,
       receiver: kind === "in" ? DDC : bankParty,
+      party: bankParty,
+      cpaId: `DDC_BANK${bankCode}_CPA_v2`,
     });
 };
 
@@ -167,18 +170,27 @@ function requestMessages(req) {
   }
   out.push(accept(req, plus(d.decision.at, 5), "3", "เจ้าหน้าที่อนุมัติ"));
 
-  // คำสั่งชำระ / ผลชำระ ผ่าน NSW (Flow 10 ข้อ 3.1 / 4.1)
+  // ข้อความกับธนาคาร ตรงผ่าน Payment Gateway (Flow 10 ข้อ 3.1 – 4.1)
   const p = d.payment;
   const pay = payMessage(req.ref, paymentRefOf(req.ref), p.bankCode);
-  out.push(pay("paymentOrder", p.orderedAt, "out"));
-  out.push(accept(req, plus(p.orderedAt, 20), "4", "รอการชำระเงิน BILLPAYMENT"));
-  if (p.status === "failed") {
-    out.push(pay("paymentResult", p.failedAt, "in", "ชำระไม่สำเร็จ"));
-    out.push(accept(req, plus(p.failedAt, 5), "", "ชำระเงินไม่สำเร็จ"));
-    return out;
+  if (p.method === "debit") {
+    // Flow 7.1: คำสั่งหักบัญชี → ผลหักบัญชี — ไม่มีขั้นรอการชำระเงิน
+    out.push(pay("debitOrder", p.orderedAt, "out"));
+    if (p.status === "failed") {
+      out.push(pay("debitResult", p.failedAt, "in", "หักบัญชีไม่สำเร็จ"));
+      out.push(accept(req, plus(p.failedAt, 5), "", "ชำระเงินไม่สำเร็จ"));
+      return out;
+    }
+    if (p.status !== "paid") return out;
+    out.push(pay("debitResult", p.paidAt, "in", "หักบัญชีสำเร็จ"));
+  } else {
+    // Flow 7: ขอสร้าง Bill Payment → ธนาคารส่ง Bill Payment กลับ → แจ้งรอชำระพร้อมแนบ Bill Payment ผ่าน NSW → ผลชำระ (ไม่มีผลไม่สำเร็จ)
+    out.push(pay("paymentOrder", plus(d.decision.at, 6), "out"));
+    out.push(pay("billPayment", p.orderedAt, "in", "Ref.1 / Ref.2"));
+    out.push(accept(req, plus(p.orderedAt, 20), "4", "รอการชำระเงิน BILLPAYMENT (แนบ Bill Payment)"));
+    if (p.status !== "paid") return out;
+    out.push(pay("paymentResult", p.paidAt, "in", "ชำระสำเร็จ"));
   }
-  if (p.status !== "paid") return out;
-  out.push(pay("paymentResult", p.paidAt, "in", "ชำระสำเร็จ"));
   out.push(accept(req, plus(p.paidAt, 5), "5", "ได้รับการชำระ BILLPAYMENT เรียบร้อยแล้ว"));
 
   // ใบรับรองฯ → e-Licensing ผ่าน NSW (ข้อ 6) — สถานะตามผลส่ง e-Licensing ในรายละเอียดคำขอ
@@ -205,7 +217,7 @@ function requestMessages(req) {
 // อ่านผลจาก stores/payments.js (orders) และ stores/review.js (records) — หน้า B-17 รวมกับ messages ด้านล่าง
 // รูปแบบเดียวกับ requestMessages: อนุมัติ = แจ้งอนุมัติ (ข้อ 3) → คำสั่งชำระ (3.1) → แจ้งรอชำระ (ข้อ 4)
 //   ไม่อนุมัติ = แจ้งไม่อนุมัติพร้อมรหัสข้อความตอบกลับ
-//   ยกเลิกการอนุมัติ (สมมติฐาน — Flow 10 ยังไม่มีข้อความยกเลิก รอยืนยัน Q-10): ส่งคำสั่งชำระฉบับยกเลิกไปธนาคารผ่าน NSW
+//   ยกเลิกการอนุมัติ (สมมติฐาน — Flow 10 ยังไม่มีข้อความยกเลิก รอยืนยัน Q-10): แจ้งยกเลิก Bill Payment / คำสั่งหักบัญชีไปธนาคารผ่าน Payment Gateway
 //   แล้วแจ้ง NSP ด้วย DDCPFREQ_ACCEPT ว่ายกเลิกการอนุมัติ คำขอกลับไปอยู่ระหว่างดำเนินการ (ข้อ 2)
 // ชั่วคราวจนกว่าจะมี API: backend / ebXML Gateway สร้างข้อความเหล่านี้เองเมื่อบันทึกผลพิจารณา และหน้าจออ่านจาก Transaction Log
 // orders = { [ref]: [{ orderedAt, bankCode, status, seq, cancelledAt? }] } · records = { [ref]: { decision } }
@@ -215,13 +227,19 @@ export function sessionMessages(orders = {}, records = {}) {
     list.forEach((o) => {
       const req = { ref };
       const pay = payMessage(ref, paymentRow(ref, o, o.seq).id, o.bankCode);
+      const debit = o.method === "debit";
       out.push(accept(req, plus(o.orderedAt, 5), "3", "เจ้าหน้าที่อนุมัติ"));
-      out.push(pay("paymentOrder", plus(o.orderedAt, 10), "out"));
-      out.push(accept(req, plus(o.orderedAt, 20), "4", "รอการชำระเงิน BILLPAYMENT"));
+      if (debit) {
+        out.push(pay("debitOrder", plus(o.orderedAt, 10), "out"));
+      } else {
+        out.push(pay("paymentOrder", plus(o.orderedAt, 10), "out"));
+        out.push(pay("billPayment", plus(o.orderedAt, 15), "in", "Ref.1 / Ref.2"));
+        out.push(accept(req, plus(o.orderedAt, 20), "4", "รอการชำระเงิน BILLPAYMENT (แนบ Bill Payment)"));
+      }
       if (o.status !== "cancelled") return;
       // ข้อความยกเลิกต้องตามหลังข้อความอนุมัติเสมอ (กรณียกเลิกทันทีภายในไม่กี่วินาที)
       const cancelAt = [o.cancelledAt, plus(o.orderedAt, 20)].sort().at(-1);
-      out.push(pay("paymentOrder", plus(cancelAt, 5), "out", "ยกเลิกคำสั่งชำระ"));
+      out.push(pay(debit ? "debitOrder" : "paymentOrder", plus(cancelAt, 5), "out", debit ? "ยกเลิกคำสั่งหักบัญชี" : "ยกเลิก Bill Payment"));
       out.push(accept(req, plus(cancelAt, 10), "2", "ยกเลิกการอนุมัติ · อยู่ระหว่างดำเนินการ"));
     });
   });

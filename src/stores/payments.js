@@ -1,9 +1,12 @@
 // คำสั่งชำระเงิน (Bill Payment) ของ B-11 — รวมข้อมูลจำลองกับคำสั่งชำระที่เกิดจากการอนุมัติ / ยกเลิกการอนุมัติในรอบนี้
-// ชั่วคราวจนกว่าจะมี API (BR: Flow 7 ขั้น 6–7, TOR 7.8.34): backend สร้างคำสั่งชำระลงนาม DDC ส่งธนาคารผ่าน NSW ทันทีที่อนุมัติ
+// ชั่วคราวจนกว่าจะมี API (BR: Flow 7 ขั้น 6–8 / Flow 7.1 ขั้น 6–7, TOR 7.8.34): backend ขอสร้าง Bill Payment ที่ธนาคาร (ธนาคารออก Ref.1 / Ref.2 ส่งกลับ)
+// หรือส่งคำสั่งหักบัญชีผ่าน Gateway ตรงธนาคาร ทันทีที่อนุมัติ
 // และยกเลิกคำสั่งชำระเมื่อยกเลิกการอนุมัติภายใน 15 นาที (TOR 4.4.2 (3)) — หน้าจอเพียงอ่านผลจาก GET /payments
 import { defineStore } from "pinia";
 import { defaultBillBankCode, paymentRow, payments as seedPayments } from "@/mocks/payments.js";
-import { requestDetails, serviceFee } from "@/mocks/requests.js";
+import { requestDetails, requests, serviceFee } from "@/mocks/requests.js";
+
+const methodByRef = Object.fromEntries(requests.map((r) => [r.ref, r.payMethod]));
 
 export const usePaymentsStore = defineStore("payments", {
   // orders[ref] = คำสั่งชำระที่สร้างในรอบนี้ ใหม่ → เก่า — รูปเดียวกับ decidedDetail().payment + seq
@@ -24,7 +27,8 @@ export const usePaymentsStore = defineStore("payments", {
     createOrder(ref, orderedAt) {
       const list = (this.orders[ref] ??= []);
       const seq = list.length + (requestDetails[ref]?.payment ? 2 : 1);
-      const order = { orderedAt, bankCode: requestDetails[ref]?.bankCode ?? defaultBillBankCode, amount: serviceFee, status: "pending", seq };
+      const method = methodByRef[ref] ?? "bill";
+      const order = { orderedAt, bankCode: requestDetails[ref]?.bankCode ?? defaultBillBankCode, amount: serviceFee, status: "pending", method, seq };
       list.unshift(order);
       return paymentRow(ref, order, seq);
     },

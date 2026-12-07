@@ -1,5 +1,5 @@
 // สร้างอัตโนมัติจาก docs/Traceability_TOR_Flow_Prototype.md ด้วย scripts/build-tor-trace.mjs — อย่าแก้ไฟล์นี้โดยตรง
-export const torTraceSource = {"file":"docs/Traceability_TOR_Flow_Prototype.md","version":"0.3.14","date":"07/12/2569"};
+export const torTraceSource = {"file":"docs/Traceability_TOR_Flow_Prototype.md","version":"0.3.15","date":"07/12/2569"};
 
 export const torTrace = [
   {
@@ -1282,7 +1282,7 @@ export const torTrace = [
       "B-17"
     ],
     "status": "done",
-    "note": "v0.3.6: อนุมัติแล้วสถานะ \"รอการชำระเงิน\" ทันที คำสั่งชำระเกิดใน B-11 และประวัติคำขอ (Ref.1 / Ref.2) → Q-21 · v0.3.7: DDCPFREQ_ACCEPT (3, 4) และคำสั่งชำระ (3.1) ของคำขอที่อนุมัติ / ยกเลิกการอนุมัติในรอบใช้งานแสดงใน B-17 และ B-06 มีปุ่มดูข้อความ ebXML (G-22 ปิด)"
+    "note": "v0.3.6: อนุมัติแล้วสถานะ \"รอการชำระเงิน\" ทันที คำสั่งชำระเกิดใน B-11 และประวัติคำขอ (Ref.1 / Ref.2) → Q-21 · v0.3.7: DDCPFREQ_ACCEPT (3, 4) และคำสั่งชำระ (3.1) ของคำขอที่อนุมัติ / ยกเลิกการอนุมัติในรอบใช้งานแสดงใน B-17 และ B-06 มีปุ่มดูข้อความ ebXML (G-22 ปิด) · v0.3.15: Bill Payment = ขอสร้างที่ธนาคาร → ธนาคารส่ง Ref.1 / Ref.2 กลับ (B-17 ข้อ 3.1 / 3.2 ตรงผ่าน Payment Gateway) · หักบัญชี = คำสั่งหักบัญชีผ่าน Gateway"
   },
   {
     "id": "F-096",
@@ -1296,7 +1296,7 @@ export const torTrace = [
       "B-17"
     ],
     "status": "done",
-    "note": ""
+    "note": "v0.3.15 ผลชำระ / ผลหักบัญชีส่งตรงมายัง DDC ผ่าน Payment Gateway (ไม่ผ่าน NSW)"
   },
   {
     "id": "F-097",
@@ -1310,8 +1310,8 @@ export const torTrace = [
       "B-11",
       "B-17"
     ],
-    "status": "partial",
-    "note": "แจ้งผ่าน NSW มีใน B-17 · v0.3.7 แสดงอีเมลแจ้งผู้ยื่นในรายละเอียดการชำระ B-11 (G-06 ปิด) · ข้อความ B-11 failedNote ยังเขียน \"ให้ชำระใหม่\" ขัดกับสถานะสิ้นสุด → G-07 (ตรวจซ้ำ v0.3.13 ยังเหมือนเดิม) · (ความไม่สอดคล้อง PF6910250188 ปิดแล้วใน v0.3.5)"
+    "status": "done",
+    "note": "v0.3.15 ตาม Flow 7.1: เกิดเฉพาะหักบัญชีอัตโนมัติไม่สำเร็จ เป็นสถานะสิ้นสุด แจ้งผ่าน NSW (B-17) + อีเมล (B-11) ให้ยื่นคำขอใหม่ — G-07 ปิด · Bill Payment ไม่มีผลไม่สำเร็จ (Flow 7)"
   },
   {
     "id": "F-098",

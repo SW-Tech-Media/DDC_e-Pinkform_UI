@@ -105,11 +105,17 @@ export const reviewText = {
       approved: { label: "เจ้าหน้าที่อนุมัติ", tone: "success" },
       rejected: { label: "เจ้าหน้าที่ไม่อนุมัติ", tone: "danger" },
       undone: { label: "ยกเลิกการอนุมัติ", tone: "danger" },
+      billRequested: { label: "ขอสร้าง Bill Payment", tone: "info" }, // Flow 7 ขั้น 6
+      debitOrdered: { label: "ส่งคำสั่งหักบัญชีอัตโนมัติ", tone: "info" }, // Flow 7.1 ขั้น 6–7
       emailed: emailText.event, // ส่งอีเมลแจ้งผู้ยื่น (G-06)
     },
     editedDetail: (fields) => `แก้ไข ${fields}`,
     approvedDetail: (n, total) => `ตรวจ Checklist ครบ ${n}/${total} ข้อ`,
-    orderedDetail: (ref1, ref2, id) => `สร้างคำสั่งชำระ ${id} Ref.1 ${ref1} / Ref.2 ${ref2} · ส่งธนาคารผ่าน NSW`,
+    billRequestedDetail: (fee, bank) => `ส่งข้อมูลคำขอและค่าธรรมเนียม ${fee} บาท ไป${bank}`,
+    orderedDetail: (ref1, ref2, id, bank) => `${bank} ออก Bill Payment ${id} Ref.1 ${ref1} / Ref.2 ${ref2} · ส่งให้ผู้ประกอบการผ่าน NSW`,
+    debitOrderedDetail: (fee, bank, id) =>
+      `สร้างรายการหักบัญชี ${id} ${fee} บาท ตามบัญชีที่ผูกกับเลขผู้ประกอบการ · ส่งคำสั่งหักบัญชีไป${bank} ผ่าน Gateway`,
+    bank: "ธนาคาร",
     rejectedDetail: (reply) => `ข้อความตอบกลับ ${reply}`,
     undoneDetail: (reason, paymentId) => `เหตุผล: ${reason}${paymentId ? ` · ยกเลิกคำสั่งชำระ ${paymentId}` : ""}`,
     system: "ระบบ",
@@ -166,7 +172,11 @@ export const reviewText = {
 
   decided: {
     approved: (at, by) => `อนุมัติคำขอแล้วเมื่อ ${at} โดย ${by}`,
-    approvedNote: (id) => `ระบบสร้างคำสั่งชำระเงิน (Bill Payment)${id ? ` ${id}` : ""} ส่งไปยังธนาคารผ่าน NSW แล้ว · คำขออยู่ในสถานะรอการชำระเงิน`,
+    // Flow 7 (Bill Payment) / Flow 7.1 (หักบัญชีอัตโนมัติ)
+    approvedNote: (id, method) =>
+      method === "debit"
+        ? `ระบบส่งคำสั่งหักบัญชีอัตโนมัติ${id ? ` ${id}` : ""} ไปยังธนาคารผ่าน Gateway แล้ว · คำขออยู่ในสถานะเจ้าหน้าที่อนุมัติ รอธนาคารยืนยันผลการหักบัญชี`
+        : `ระบบขอสร้าง Bill Payment ที่ธนาคารแล้ว ธนาคารออก Bill Payment${id ? ` ${id}` : ""} และส่งให้ผู้ประกอบการผ่าน NSW · คำขออยู่ในสถานะรอการชำระเงิน`,
     rejected: (at, by) => `ไม่อนุมัติคำขอเมื่อ ${at} โดย ${by}`,
     rejectedNote: (reply) => `ส่งข้อความตอบกลับผู้ประกอบการแล้ว: ${reply}`,
     invalid: (at) => `ระบบตรวจพบข้อมูลไม่ถูกต้องเมื่อ ${at} คำขอนี้จึงไม่เข้าสู่ขั้นพิจารณา`,
@@ -217,13 +227,15 @@ export const reviewText = {
       items: "รายการสินค้า",
       checklist: "Checklist",
       fee: "ค่าบริการ",
+      payMethod: "วิธีชำระ",
     },
     itemsValue: (n) => `${n} รายการ`,
     checklistDone: (n, total) => `ครบ ${n} / ${total} ข้อ`,
     checklistPartial: (n, total) => `${n} / ${total} ข้อ (ยังไม่ครบ)`,
     fee: (v) => `${v} บาท`,
     undoNote: "หลังอนุมัติ สามารถยกเลิกการอนุมัติได้ภายใน 15 นาที และระบบจะบันทึกเหตุผลลง Log",
-    billNote: "ระบบจะสร้างคำสั่งชำระเงิน (Bill Payment) ส่งไปยังธนาคารผ่าน NSW โดยอัตโนมัติ",
+    billNote: "ระบบจะขอสร้าง Bill Payment ที่ธนาคาร แล้วส่ง Bill Payment (Ref.1 / Ref.2) ให้ผู้ประกอบการผ่าน NSW โดยอัตโนมัติ",
+    debitNote: "ผู้ประกอบการลงทะเบียนบัญชีหักอัตโนมัติไว้ ระบบจะส่งคำสั่งหักบัญชีไปยังธนาคารผ่าน Gateway โดยอัตโนมัติ — ถ้าหักบัญชีไม่สำเร็จ ระบบจะปฏิเสธการออกใบรับรองฯ",
     blocked: (n, total) =>
       `ยังยืนยันอนุมัติไม่ได้ เพราะทำเครื่องหมาย Checklist แล้ว ${n} / ${total} ข้อ กรุณาปิดหน้าต่างนี้และตรวจสอบให้ครบทุกข้อ`,
     blockedTitle: "Checklist ยังไม่ครบ",

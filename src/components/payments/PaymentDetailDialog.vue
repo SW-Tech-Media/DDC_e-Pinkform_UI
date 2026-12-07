@@ -9,7 +9,7 @@ import SecondaryButton from "@/components/SecondaryButton.vue";
 import { paymentsText } from "@/content/payments.js";
 import { emailText } from "@/content/notifications.js";
 import { common } from "@/content/common.js";
-import { banks, paymentStatuses } from "@/mocks/payments.js";
+import { banks, payMethods, paymentStatuses } from "@/mocks/payments.js";
 import { formatDateTime, formatMoney } from "@/utils/format.js";
 
 const props = defineProps({
@@ -37,6 +37,7 @@ const sections = computed(() => {
     {
       title: t.bill,
       items: [
+        { label: f.method, value: payMethods[p.method ?? "bill"].label },
         { label: f.ref1, value: p.ref1 },
         { label: f.ref2, value: p.ref2 },
         { label: f.bank, value: `${p.bankCode} · ${banks[p.bankCode]}` },
@@ -98,7 +99,7 @@ const emailItems = computed(() => {
         <KeyValueList :items="emailItems.meta" :columns="2" />
         <KeyValueList :items="emailItems.content" class="mt-4" />
       </section>
-      <AlertBox v-else-if="payment.status === 'pending'" tone="warning" class="mt-6">{{ t.pendingNote }}</AlertBox>
+      <AlertBox v-else-if="payment.status === 'pending'" tone="warning" class="mt-6">{{ t.pendingNote[payment.method ?? "bill"] }}</AlertBox>
       <AlertBox v-else-if="payment.status === 'cancelled'" tone="neutral" :title="t.cancelledTitle" class="mt-6">
         {{ t.cancelledNote(formatDateTime(payment.cancelledAt), payment.cancelReason) }}
       </AlertBox>

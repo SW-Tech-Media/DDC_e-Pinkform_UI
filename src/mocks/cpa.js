@@ -1,6 +1,7 @@
 // ข้อมูลจำลองหน้า B-23 · ตั้งค่า CPA / การเชื่อมต่อ ebMS (เสนอเพิ่ม — TOR 4.6.1 (1), 8.6)
 // CPA ID / PartyId สอดคล้องกับ mocks/ebxml.js และใบรับรองใน mocks/pki.js
-// ตาม Flow 3 / 10 / 11 ข้อความทั้งหมดรับ-ส่งผ่าน NSW (B-17 ใช้ NSW_DDC_CPA_v2) — CPA ของธนาคาร / e-Licensing / NSP คงไว้สำหรับกรณีเชื่อมตรง
+// ข้อความกับ NSP / e-Licensing รับ-ส่งผ่าน NSW (NSW_DDC_CPA_v2) · ข้อความกับธนาคาร (Bill Payment / หักบัญชีอัตโนมัติ) ส่งตรงผ่าน Payment Gateway
+// ด้วย CPA ของธนาคาร (Flow 7, 7.1, 10) — CPA ของ e-Licensing / NSP คงไว้สำหรับกรณีเชื่อมตรง
 // ชั่วคราวจนกว่าจะมี API: รอยืนยันว่าต้องมี CPA ตรงกับคู่ค้าเหล่านี้หรือไม่ (Q-10)
 import { mockAt } from "@/utils/clock.js";
 
@@ -16,6 +17,7 @@ export const ownPartyId = "DDC-PINKFORMS";
 
 export const certificateOptions = [
   "CN=Thailand NSW Gateway",
+  "CN=Bank 002 ePayment",
   "CN=Bank 006 ePayment",
   "CN=Bank 014 ePayment",
   "CN=Customs e-Licensing Gateway",
@@ -30,9 +32,9 @@ export const cpaList = [
     id: "NSW_DDC_CPA_v2",
     partner: "National Single Window (NSW)",
     partyId: "THNSW",
-    service: "HealthCertificate / BillPayment / Registration",
+    service: "HealthCertificate / Registration",
     // eb:Action ตามชื่อข้อความ Flow 10 / 11 ชุดเดียวกับ B-17 (mocks/message-types.js) — รอยืนยัน Q-10
-    actions: ["DDCPFREQ", "DDCPFREQ_ACCEPT", "DDCPINKFORM", "DDCRECEIPT", "PaymentOrder", "PaymentResult", "Register", "RegisterResult", "Acknowledgment"],
+    actions: ["DDCPFREQ", "DDCPFREQ_ACCEPT", "DDCPINKFORM", "DDCRECEIPT", "Register", "RegisterResult", "Acknowledgment"],
     version: "2.3",
     endpoint: "https://gw.nsw.example/ebms",
     certificate: "CN=Thailand NSW Gateway",
@@ -54,8 +56,9 @@ export const cpaList = [
     id: "DDC_BANK006_CPA_v2",
     partner: "ธนาคาร A (006)",
     partyId: "BANK-006",
-    service: "PaymentOrder / PaymentResult",
-    actions: ["Submit", "Notify"],
+    service: "BillPayment / DirectDebit",
+    // eb:Action ฝั่งธนาคารชุดเดียวกับ B-17 (mocks/message-types.js) — รอยืนยัน Q-10
+    actions: ["PaymentOrder", "BillPayment", "PaymentResult", "DebitOrder", "DebitResult", "Acknowledgment"],
     version: "2.1",
     endpoint: "https://ebms.bank-a.example/inbound",
     certificate: "CN=Bank 006 ePayment",
@@ -76,8 +79,9 @@ export const cpaList = [
     id: "DDC_BANK014_CPA_v2",
     partner: "ธนาคาร B (014)",
     partyId: "BANK-014",
-    service: "PaymentOrder / PaymentResult",
-    actions: ["Submit", "Notify"],
+    service: "BillPayment / DirectDebit",
+    // eb:Action ฝั่งธนาคารชุดเดียวกับ B-17 (mocks/message-types.js) — รอยืนยัน Q-10
+    actions: ["PaymentOrder", "BillPayment", "PaymentResult", "DebitOrder", "DebitResult", "Acknowledgment"],
     version: "2.0",
     endpoint: "https://ebms.bank-b.example/inbound",
     certificate: "CN=Bank 014 ePayment",
@@ -90,6 +94,25 @@ export const cpaList = [
     validTo: "2027-03-31",
     testResult: "fail",
     history: [h("2.0", "2026-02-01T09:00:00", "ระบบ", "นำเข้า CPA 2.0 ฉบับแรก")],
+  },
+  {
+    id: "DDC_BANK002_CPA_v2",
+    partner: "ธนาคาร C (002)",
+    partyId: "BANK-002",
+    service: "BillPayment / DirectDebit",
+    actions: ["PaymentOrder", "BillPayment", "PaymentResult", "DebitOrder", "DebitResult", "Acknowledgment"],
+    version: "2.0",
+    endpoint: "https://ebms.bank-c.example/inbound",
+    certificate: "CN=Bank 002 ePayment",
+    status: "active",
+    retries: 5,
+    interval: 60,
+    timeout: 30,
+    signature: true,
+    encryption: true,
+    validTo: "2027-06-30",
+    testResult: "success",
+    history: [h("2.0", "2026-12-04T10:00:00", "ธนกร ศรีสุข", "นำเข้า CPA 2.0 — ธนาคารรับชำระค่าบริการ / หักบัญชีอัตโนมัติ (Flow 7, 7.1)")],
   },
   {
     id: "DDC_ELIC_CPA_v1",

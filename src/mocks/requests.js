@@ -49,6 +49,19 @@ export const serviceFee = 300;
 // เลขที่อ้างอิงการชำระในข้อมูลจำลอง = PAY + เลขหลัง PF ของคำขอ (ตรงกับ mocks/payments.js) — ใช้กับหน้า ebXML / Back Office / API
 export const paymentRefOf = (ref) => `PAY${ref.slice(2)}`;
 
+// วิธีชำระค่าบริการ — Flow 7 (Bill Payment รายใบคำขอ) และ Flow 7.1 (หักบัญชีอัตโนมัติ)
+// bill: อนุมัติ → ระบบขอสร้าง Bill Payment ที่ธนาคาร → ธนาคารออก Ref.1 / Ref.2 ส่งกลับ → ส่งให้ผู้ประกอบการผ่าน NSW [รอการชำระเงิน]
+//   → ธนาคารส่งผลชำระตรงมายัง DDC ผ่าน Payment Gateway — ไม่มีผล "ไม่สำเร็จ" (ธนาคารไม่แจ้งผลรายการที่ยังไม่ชำระ)
+// debit: อนุมัติ → สร้างรายการหักบัญชีตามบัญชีที่ผูกกับเลขผู้ประกอบการ → ส่งคำสั่งหักบัญชีผ่าน Gateway ตรงธนาคาร (ไม่ผ่าน NSW)
+//   → ธนาคารยืนยันผล — ไม่สำเร็จ (เงินไม่พอ / บัญชีไม่ถูกต้อง) = ปฏิเสธการออกใบรับรองฯ แจ้งผ่าน NSW (สถานะสิ้นสุด)
+// ชั่วคราวจนกว่าจะมี API: ผู้ประกอบการที่ลงทะเบียนบัญชีหักอัตโนมัติไว้กับกรมฯ ชำระแบบหักบัญชีทุกคำขอ — แหล่งข้อมูลจริงรอยืนยัน
+export const payMethods = {
+  bill: { label: "Bill Payment (รายใบคำขอ)", short: "Bill Payment" },
+  debit: { label: "หักบัญชีอัตโนมัติ (Direct Debit)", short: "หักบัญชีอัตโนมัติ" },
+};
+const directDebitCompanies = new Set(["บริษัท ทรอปิคอล แพค จำกัด", "บริษัท มหาชัย โฟรเซ่น จำกัด"]);
+export const payMethodOf = (company) => (directDebitCompanies.has(company) ? "debit" : "bill");
+
 // when = "HH:mm" (วันที่ 26/10/2569) หรือ "YYYY-MM-DD HH:mm"
 // outcome = ผลของคำขอที่พ้นขั้นรอพิจารณาแล้ว (เวลาเป็น "YYYY-MM-DD HH:mm:ss") — ใช้สร้างประวัติสถานะ การชำระเงิน
 // ใบเสร็จ และใบรับรองฯ ใน decidedDetail (mocks/payments.js, receipts.js, certificates.js อ่านจากผลนี้ทั้งหมด)
@@ -67,6 +80,7 @@ const r = (ref, when, invoice, company, brand, country, items, flagged = 0, stat
   flagged,
   status,
   outcome,
+  payMethod: payMethodOf(company),
 });
 
 // รายการคำขอ (D09) เรียงตามเวลาที่ยื่น เก่า → ใหม่ — เป็นแหล่งข้อมูลเดียวของการชำระเงิน / ใบเสร็จ / ใบรับรองฯ
@@ -102,7 +116,7 @@ export const requests = [
     by: "somrudee", at: "2026-10-25 15:10:26", bank: "006", paidAt: "2026-10-25 15:40:14", cert: "012831", receipt: "R69-0104398", signer: "finance", completedAt: "2026-10-26 09:12:00",
   }),
   r("PF6910250176", "2026-10-25 15:28", "INV-6910-0968", "บริษัท ทรอปิคอล แพค จำกัด", "TROPIC", "สิงคโปร์", 2, 0, "paymentFailed", {
-    by: "somchai", at: "2026-10-25 15:49:37", bank: "002", failedAt: "2026-10-25 16:30:05",
+    by: "somchai", at: "2026-10-25 15:49:37", bank: "002", failedAt: "2026-10-25 16:30:05", failReason: "ไม่พบความยินยอมให้หักบัญชีของบัญชีนี้ (รหัส 14)",
   }),
   r("PF6910250181", "2026-10-25 16:05", "INV-6910-0985", "บริษัท ทรอปิคอล แพค จำกัด", "TROPIC", "สิงคโปร์", 2, 0, "readyToDeliver", {
     by: "somrudee", at: "2026-10-25 16:31:48", bank: "014", paidAt: "2026-10-26 08:37:26", cert: "012838", receipt: "R69-0104405",
@@ -256,6 +270,7 @@ function generatedDetail(req, i, flaggedIndex) {
     via: nsps[i % nsps.length],
     signatureValid: true,
     fee: serviceFee,
+    payMethod: req.payMethod,
     exporter: {
       nameTh: req.company,
       nameEn: op.nameEn,
@@ -315,18 +330,31 @@ function decidedDetail(req) {
       decision = { type: "rejected", at: decidedAt, by, replyCode: o.replyCode, note: "", notification };
     } else {
       const bank = `${banks[o.bank]} (${o.bank})`;
+      const debit = req.payMethod === "debit";
+      // Bill Payment ไม่มีผลไม่สำเร็จ (Flow 7) — ข้อมูลจำลองต้องไม่มีคำขอ Bill Payment ที่สถานะชำระไม่สำเร็จ
+      if (!debit && req.status === "paymentFailed") throw new Error(`${req.ref}: Bill Payment ไม่มีสถานะชำระไม่สำเร็จ (Flow 7)`);
       const orderedAt = plus(decidedAt, 16);
       add("approved", "ตรวจ Checklist ครบ 6/6 ข้อ", decidedAt, by);
-      add("awaitingPayment", `สร้างคำสั่งชำระ Ref.1 ${req.invoice} / Ref.2 001`, orderedAt, "ระบบ");
-      payment = { orderedAt, bankCode: o.bank, amount: serviceFee, status: "pending" };
+      if (debit) {
+        // Flow 7.1 ขั้น 6–7: สร้างรายการหักบัญชี แล้วส่งคำสั่งหักบัญชีผ่าน Gateway ตรงธนาคาร — สถานะยังเป็น "เจ้าหน้าที่อนุมัติ" จนธนาคารยืนยันผล
+        add("approved", `สร้างรายการหักบัญชี ${formatMoney(serviceFee)} บาท ตามบัญชีที่ผูกกับเลขผู้ประกอบการ · ส่งคำสั่งหักบัญชีไป${bank} ผ่าน Gateway`, orderedAt, "ระบบ", "ส่งคำสั่งหักบัญชีอัตโนมัติ");
+      } else {
+        // Flow 7 ขั้น 6–8: ขอสร้าง Bill Payment ที่ธนาคาร → ธนาคารออก Ref.1 / Ref.2 ส่งกลับ → ส่งให้ผู้ประกอบการผ่าน NSW
+        add("approved", `ส่งข้อมูลคำขอและค่าธรรมเนียม ${formatMoney(serviceFee)} บาท ไป${bank}`, plus(decidedAt, 6), "ระบบ", "ขอสร้าง Bill Payment");
+        add("awaitingPayment", `${bank} ออก Bill Payment Ref.1 ${req.invoice} / Ref.2 001 · ส่งให้ผู้ประกอบการผ่าน NSW`, orderedAt, "ธนาคาร");
+      }
+      payment = { orderedAt, bankCode: o.bank, amount: serviceFee, status: "pending", method: req.payMethod };
       if (req.status === "paymentFailed") {
-        add("paymentFailed", `${bank} · ชำระไม่สำเร็จ · แจ้งผู้ประกอบการผ่าน NSW`, at(o.failedAt), "ธนาคาร");
+        add("paymentFailed", `${bank} · หักบัญชีไม่สำเร็จ${o.failReason ? ` (${o.failReason})` : ""} · ปฏิเสธการออกใบรับรองฯ · แจ้งผู้ประกอบการผ่าน NSW`, at(o.failedAt), "ธนาคาร");
         Object.assign(payment, { status: "failed", failedAt: at(o.failedAt), ...(o.failReason ? { failReason: o.failReason } : {}) });
         payment.notification = email("paymentFailed", at(o.failedAt), { bank, amount: serviceFee });
       }
       if (reached(req, "paid")) {
         const paidAt = at(o.paidAt);
-        add("paid", `${bank} · ${formatMoney(serviceFee)} บาท · ช่องทาง Mobile Banking`, paidAt, "ธนาคาร");
+        const paidDetail = debit
+          ? `${bank} · ${formatMoney(serviceFee)} บาท · หักบัญชีอัตโนมัติสำเร็จ · ยืนยันผลผ่าน Gateway`
+          : `${bank} · ${formatMoney(serviceFee)} บาท · ช่องทาง Mobile Banking · ส่งผลตรงมายัง DDC ผ่าน Payment Gateway`;
+        add("paid", paidDetail, paidAt, "ธนาคาร");
         Object.assign(payment, { status: "paid", paidAt });
         // ใบเสร็จออกพร้อมการรับชำระ — คำขอที่ยังอยู่ขั้น "ชำระแล้ว" คือใบเสร็จรอลงนามดิจิทัล
         receipt = { no: o.receipt, issuedAt: plus(paidAt, 4), signer: o.signer ?? "wipawan", signed: reached(req, "issued") };
@@ -381,6 +409,7 @@ const figmaDetails = {
     via: "NSP: บริษัท ไทยอีดีไอ เซอร์วิส จำกัด",
     signatureValid: true,
     fee: serviceFee,
+    payMethod: "bill",
     exporter: {
       nameTh: "บริษัท สยามฟรุ๊ต เอ็กซ์ปอร์ต จำกัด",
       nameEn: "Siam Fruit Export Co., Ltd.",

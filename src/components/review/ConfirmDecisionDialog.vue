@@ -13,6 +13,7 @@ import KeyValueRows from "./KeyValueRows.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import SegmentedControl from "@/components/SegmentedControl.vue";
 import { reviewText } from "@/content/review.js";
+import { payMethods } from "@/mocks/requests.js";
 import { formatMoney } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useFocusReturn } from "@/utils/focus-return.js";
@@ -52,7 +53,12 @@ const summary = computed(() => [
     value: complete.value ? t.checklistDone(props.checked, props.total) : t.checklistPartial(props.checked, props.total),
     warn: !complete.value,
   },
-  ...(isReject.value ? [] : [{ label: t.summary.fee, value: t.fee(formatMoney(props.detail.fee)) }]),
+  ...(isReject.value
+    ? []
+    : [
+        { label: t.summary.fee, value: t.fee(formatMoney(props.detail.fee)) },
+        { label: t.summary.payMethod, value: payMethods[props.detail.payMethod ?? "bill"].label },
+      ]),
 ]);
 
 const confirm = () => {
@@ -112,7 +118,7 @@ const confirm = () => {
               </AlertBox>
               <AlertBox v-else-if="mode === 'approve' && blocked" tone="danger">{{ blocked }}</AlertBox>
               <AlertBox tone="warning" icon="far fa-clock">{{ t.undoNote }}</AlertBox>
-              <AlertBox tone="info" icon="far fa-paper-plane">{{ t.billNote }}</AlertBox>
+              <AlertBox tone="info" icon="far fa-paper-plane">{{ detail.payMethod === "debit" ? t.debitNote : t.billNote }}</AlertBox>
             </div>
 
             <v-spacer class="mt-6" />
