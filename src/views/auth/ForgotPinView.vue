@@ -1,7 +1,8 @@
 <script setup>
 // B-01.4 · ลืม PIN / ตั้ง PIN ใหม่ (Flow 1.1 ส่วน B) — ยังไม่มีใน Figma ใช้สไตล์ D04 – D06
 // ขั้น: 0 ระบุบัญชี → 1 ส่งลิงก์ทางอีเมล (อายุ 30 นาที) → 2 ยืนยันรหัสผ่าน + ตั้ง PIN ใหม่ → 3 สำเร็จ (ปลดล็อกบัญชี)
-// query ?step=0..3 สำหรับเปิดดูแต่ละขั้น
+// query ?step=0..3 สำหรับเปิดดูแต่ละขั้น · ขั้นตั้ง PIN ใหม่เปิดจากลิงก์ในอีเมลเท่านั้น (ระบบจริงมี token ในลิงก์ — รอ API)
+// หน้านี้จึงไม่มีปุ่มข้ามไปขั้นตั้ง PIN · หน้าเสริม /prototype เปิดด้วย ?step=2 แทน (authText.demoHints.forgotPin)
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AuthLayout from "@/layouts/AuthLayout.vue";
@@ -65,10 +66,6 @@ const resend = () => {
 const changeAccount = () => {
   resent.value = false;
   step.value = 0;
-};
-const openLink = () => {
-  clearInterval(timer);
-  step.value = 2;
 };
 watch(step, (s) => (s === 1 ? startTimer() : clearInterval(timer)), { immediate: true });
 onBeforeUnmount(() => clearInterval(timer));
@@ -148,23 +145,7 @@ const goLogin = () => router.push({ name: "admin-login" });
         <span aria-live="polite">{{ expired ? t.sent.expired : t.sent.expiresIn(mmss) }}</span>
       </AlertBox>
 
-      <div class="pf-bordered rounded-lg bg-bg-surface-muted pa-4 mb-6">
-        <div class="pf-type-caption text-text-tertiary">{{ t.sent.emailPreview.from }}</div>
-        <div class="pf-type-body-sm-strong text-text-primary mt-1">{{ t.sent.emailPreview.subject }}</div>
-      </div>
-
-      <v-btn
-        color="bg-bg-inverse"
-        :height="size['control-lg']"
-        :disabled="expired"
-        block
-        prepend-icon="fas fa-arrow-up-right-from-square"
-        class="pf-type-label-lg submit"
-        @click="openLink"
-      >
-        {{ t.sent.open }}
-      </v-btn>
-      <div class="d-flex flex-wrap ga-3 mt-3">
+      <div class="d-flex flex-wrap ga-3">
         <SecondaryButton icon="fas fa-rotate" class="flex-grow-1" @click="resend">{{ t.sent.resend }}</SecondaryButton>
         <SecondaryButton icon="far fa-user" class="flex-grow-1" @click="changeAccount">{{ t.sent.change }}</SecondaryButton>
       </div>
@@ -214,8 +195,7 @@ const goLogin = () => router.push({ name: "admin-login" });
           class="mb-5"
         />
 
-        <PinRuleList :rules="rules" class="mb-3" />
-        <p class="pf-type-caption text-text-tertiary mb-5">{{ t.reset.demoHint(demo.recentPins) }}</p>
+        <PinRuleList :rules="rules" class="mb-5" />
 
         <v-btn
           type="submit"

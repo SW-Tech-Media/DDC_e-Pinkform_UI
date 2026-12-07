@@ -2,7 +2,7 @@
 // การตั้งค่ารับไฟล์กระทบยอดของธนาคาร 1 ราย (B-26 แท็บ 3 · spec 2.3.4) — แก้ได้เฉพาะกลุ่ม IT (BR-EP-02)
 // ค่าลับ (รหัสผ่าน / SSH Private Key) เป็น write-only แสดงเฉพาะวันที่ตั้งค่าและ fingerprint (BR-EP-09)
 // emit notify(text)
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref, watch } from "vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
@@ -43,6 +43,20 @@ const load = () => {
 // โหลดครั้งแรกและหลังบันทึกเท่านั้น — ผลทดสอบการเชื่อมต่อไม่ล้างค่าที่กำลังแก้
 load();
 
+// ค่าลับที่พิมพ์ / เลือกค้างไว้ ล้างทันทีเมื่อเปลี่ยนวิธีพิสูจน์ตัวตน, หมดสิทธิ์แก้ไข หรือออกจากแท็บ (กดยกเลิกการแก้ไข = load() ล้างอยู่แล้ว)
+const clearSecrets = () => {
+  password.value = "";
+  keyFile.value = null;
+  replacingKey.value = false;
+};
+watch(() => draft.value?.authMethod, (now, before) => before && now !== before && clearSecrets());
+watch(canEdit, (v) => !v && clearSecrets());
+onBeforeUnmount(clearSecrets);
+
+// Fingerprint แบบ OpenSSH = "SHA256:" + Base64 ของ digest 32 ไบต์ ไม่มี "=" ท้าย (43 ตัว) — เก็บเต็มเสมอ
+const FINGERPRINT = /^SHA256:[A-Za-z0-9+/]{43}$/;
+const fingerprintOf = (hex) => `SHA256:${btoa(String.fromCharCode(...hex.match(/../g).map((h) => parseInt(h, 16)))).replace(/=+$/, "")}`;
+
 const items = (map) => Object.entries(map).map(([value, title]) => ({ value, title }));
 const directionItems = items(t.directions);
 const protocolItems = items(t.protocols);
@@ -63,7 +77,7 @@ const rules = {
   port: [(v) => (/^\d+$/.test(String(v ?? "")) && Number(v) >= 1 && Number(v) <= 65535) || e.port],
   path: [(v) => isPath(v ?? "") || e.path],
   archive: [(v) => !v || isPath(v) || e.path],
-  hostKey: [(v) => draft.value.protocol !== "sftp" || /^SHA256:.+/.test(v ?? "") || e.hostKey],
+  hostKey: [(v) => draft.value.protocol !== "sftp" || FINGERPRINT.test((v ?? "").trim()) || e.hostKey],
   pattern: [(v) => (v ?? "").includes("{YYYYMMDD}") || e.pattern],
   time: [(v) => isTime(v) || e.time],
   retry: [(v) => (/^\d+$/.test(String(v ?? "")) && Number(v) >= 5 && Number(v) <= 120) || e.retry],
@@ -94,7 +108,12 @@ const describe = (s) => ({
 const save = async () => {
   const { valid } = await formRef.value.validate();
   if (!valid) return;
-  const data = { ...draft.value, port: Number(draft.value.port), retryMinutes: Number(draft.value.retryMinutes) };
+  const data = {
+    ...draft.value,
+    hostKeyFingerprint: (draft.value.hostKeyFingerprint ?? "").trim(),
+    port: Number(draft.value.port),
+    retryMinutes: Number(draft.value.retryMinutes),
+  };
   const before = describe(saved.value);
   const after = describe(data);
   const changes = Object.keys(after)
@@ -106,9 +125,10 @@ const save = async () => {
     data.passwordSetAt = nowThaiIso();
   }
   if (data.authMethod === "key" && pickedKey.value) {
+    // ชั่วคราวจนกว่าจะมี API: hash เนื้อไฟล์ในเบราว์เซอร์ — ระบบจริง backend คำนวณจาก public key และไม่ส่ง Private Key กลับมา (BR-EP-09)
     const hex = await sha256Hex(await pickedKey.value.text());
     changes.push(secretChange(t.privateKey, data.keySetAt));
-    Object.assign(data, { keySetAt: nowThaiIso(), keyFingerprint: `SHA256:${hex.slice(0, 3)}…${hex.slice(-3)}` });
+    Object.assign(data, { keySetAt: nowThaiIso(), keyFingerprint: fingerprintOf(hex) });
   }
   if (!changes.length) {
     emit("notify", epaymentText.noChanges);
@@ -231,7 +251,7 @@ const testIcon = { success: "fas fa-circle-check", fail: "fas fa-circle-xmark", 
           v-if="canEdit && draft.keySetAt"
           variant="text"
           color="primary"
-          size="small"
+          :height="size['control-sm']"
           class="mt-1 px-2"
           @click="
             replacingKey = !replacingKey;
@@ -288,9 +308,9 @@ const testIcon = { success: "fas fa-circle-check", fail: "fas fa-circle-xmark", 
     </AlertBox>
 
     <div v-if="canEdit" class="d-flex flex-wrap justify-end ga-2 mt-5">
-      <SecondaryButton icon="fas fa-plug" height="control-md" @click="testOpen = true">{{ t.test }}</SecondaryButton>
-      <v-btn variant="outlined" color="secondary" :height="size['control-md']" @click="load">{{ t.reset }}</v-btn>
-      <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-md']" @click="save">{{ t.save }}</v-btn>
+      <SecondaryButton icon="fas fa-plug" @click="testOpen = true">{{ t.test }}</SecondaryButton>
+      <SecondaryButton @click="load">{{ t.reset }}</SecondaryButton>
+      <v-btn color="primary" prepend-icon="fas fa-check" @click="save">{{ t.save }}</v-btn>
     </div>
 
     <ConnectionTestDialog

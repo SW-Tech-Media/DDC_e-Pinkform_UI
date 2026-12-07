@@ -1,4 +1,5 @@
 // ข้อความหน้า D09 · คำขอใบรับรองฯ และ D18 · ไม่พบข้อมูล (Empty state)
+import { common } from "./common.js";
 
 export const requestsText = {
   breadcrumb: [{ title: "งานบริการ" }, { title: "คำขอใบรับรองฯ" }],
@@ -46,12 +47,12 @@ export const requestsText = {
     submittedAt: "วันที่ส่งข้อมูล",
     invoice: "Invoice No.",
     company: "ชื่อบริษัท",
-    brand: "Brandname",
+    brand: "ตราสินค้า",
     country: "ประเทศ",
     items: "จำนวน",
     autoCheck: "ตรวจสอบอัตโนมัติ",
     status: "สถานะ",
-    view: "View",
+    view: "ดู",
   },
 
   timeSuffix: "น.",
@@ -64,7 +65,25 @@ export const requestsText = {
     open: "เปิดคำขอ",
   },
   viewAria: (ref) => `ดูคำขอ ${ref}`,
-  exported: "ส่งออกไฟล์ Excel ตามเงื่อนไขที่ค้นหาแล้ว (Prototype)",
+  // ส่งออก CSV ตามแท็บและตัวกรองปัจจุบัน (ทุกแถว ไม่ใช่เฉพาะหน้าที่แสดง)
+  export: {
+    file: "คำขอใบรับรอง", // ชื่อไฟล์ = คำขอใบรับรอง_<พ.ศ.-MM-DD>.csv
+    done: (n) => common.feedback.exported("รายการคำขอ", n),
+    // หัวคอลัมน์ในไฟล์ (เพิ่มเลขผู้เสียภาษีและเวลาอัปเดตล่าสุดจากตารางบนจอ)
+    headers: {
+      ref: "Reference No.",
+      submittedAt: "วันที่ส่งข้อมูล",
+      invoice: "Invoice No.",
+      company: "ชื่อบริษัท",
+      taxId: "เลขประจำตัวผู้เสียภาษี",
+      brand: "ตราสินค้า",
+      country: "ประเทศผู้รับ",
+      items: "จำนวน",
+      autoCheck: "ตรวจสอบอัตโนมัติ",
+      status: "สถานะ",
+      statusAt: "อัปเดตล่าสุด",
+    },
+  },
 
   empty: {
     icon: "fas fa-magnifying-glass",

@@ -22,7 +22,6 @@ import { usersText as t } from "@/content/users-roles.js";
 import { common } from "@/content/common.js";
 import { groups, permissionActions, permissionMenus, permissionTemplate, roles } from "@/mocks/users-roles.js";
 import { formatDate, formatDateTime, formatTime, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { storeToRefs } from "pinia";
 import { useSessionStore } from "@/stores/session.js";
 import { useUsersStore } from "@/stores/users.js";
@@ -31,7 +30,6 @@ import { useAuditStore } from "@/stores/audit.js";
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
-session.signInAs("thanakorn");
 
 // คัดลอกลึก (structuredClone ใช้กับ reactive proxy ไม่ได้)
 const deep = (o) => JSON.parse(JSON.stringify(o));
@@ -57,7 +55,7 @@ const tabs = computed(() => [
   { value: "users", label: t.tabs.users, count: list.value.length },
   { value: "roles", label: t.tabs.roles, count: Object.keys(roles).length },
 ]);
-const pick = (v, map) => (typeof v === "string" && v in map ? v : null);
+const pick = (v, map) => (typeof v === "string" && Object.hasOwn(map, v) ? v : null);
 const q = ref("");
 const group = ref(null);
 const role = ref(null);
@@ -213,7 +211,7 @@ const historyOpen = ref(false);
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
         <SecondaryButton prepend-icon="fas fa-list" @click="historyOpen = true">{{ t.actions.history }}</SecondaryButton>
-        <v-btn v-if="canCreate" color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="openEditor()">
+        <v-btn v-if="canCreate" color="primary" prepend-icon="fas fa-plus" @click="openEditor()">
           {{ t.actions.add }}
         </v-btn>
       </template>
@@ -370,7 +368,6 @@ const historyOpen = ref(false);
                 v-if="selectedStatus === 'locked'"
                 color="primary"
                 prepend-icon="fas fa-lock-open"
-                :height="size['control-md']"
                 :loading="busy === selected.username"
                 @click="askAccountAction('unlock', selected)"
               >
@@ -379,7 +376,6 @@ const historyOpen = ref(false);
               <SecondaryButton
                 v-else
                 prepend-icon="far fa-paper-plane"
-                :height="size['control-md']"
                 :loading="busy === selected.username"
                 @click="askAccountAction('resend', selected)"
               >
@@ -402,7 +398,6 @@ const historyOpen = ref(false);
               color="success"
               inset
               hide-details
-              density="compact"
             />
             <v-switch
               v-model="draft.signer"
@@ -411,15 +406,14 @@ const historyOpen = ref(false);
               color="success"
               inset
               hide-details
-              density="compact"
             />
             <p v-if="!canManage(selected)" class="pf-type-caption text-text-tertiary mt-4">{{ t.permissions.readonly }}</p>
             <div v-else class="d-flex flex-wrap align-center justify-end ga-2 mt-4">
               <span v-if="dirty" class="pf-type-caption text-status-warning-fg me-auto">{{ t.permissions.unsaved }}</span>
-              <SecondaryButton :height="size['control-md']" :disabled="!dirty" @click="loadDraft">
+              <SecondaryButton :disabled="!dirty" @click="loadDraft">
                 {{ t.permissions.cancel }}
               </SecondaryButton>
-              <v-btn color="primary" :height="size['control-md']" @click="savePermissions">{{ t.permissions.save }}</v-btn>
+              <v-btn color="primary" @click="savePermissions">{{ t.permissions.save }}</v-btn>
             </div>
           </div>
         </v-card>
@@ -471,7 +465,7 @@ const historyOpen = ref(false);
         </AppDataTable>
       </v-card>
       <template #actions>
-        <v-btn variant="outlined" color="secondary" @click="historyOpen = false">{{ common.actions.close }}</v-btn>
+        <SecondaryButton @click="historyOpen = false">{{ common.actions.close }}</SecondaryButton>
       </template>
     </AppDialog>
 

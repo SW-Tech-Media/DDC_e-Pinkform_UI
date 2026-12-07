@@ -15,7 +15,6 @@ import { epaymentText } from "@/content/epayment.js";
 import { catalogStatusOf, catalogTypes } from "@/mocks/epayment.js";
 import { useEpaymentStore } from "@/stores/epayment.js";
 import { formatDate, formatMoney } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const emit = defineEmits(["notify"]);
 const store = useEpaymentStore();
@@ -113,7 +112,7 @@ const remove = () => {
           <SegmentedControl v-model="type" :options="typeOptions" :label="t.filterLabel" />
         </div>
         <span class="pf-type-body-sm-strong text-text-secondary flex-grow-1" aria-live="polite">{{ t.resultCount(rows.length) }}</span>
-        <v-btn v-if="perms.createCatalog" color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="openForm('create')">
+        <v-btn v-if="perms.createCatalog" color="primary" prepend-icon="fas fa-plus" @click="openForm('create')">
           {{ t.add }}
         </v-btn>
       </div>

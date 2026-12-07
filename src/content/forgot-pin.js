@@ -12,7 +12,7 @@ export const forgotPinText = {
     title: "ลืม PIN",
     subtitle: "ระบุชื่อผู้ใช้หรืออีเมลหน่วยงาน ระบบจะส่งลิงก์ตั้ง PIN ใหม่ไปยังอีเมลที่ยืนยันแล้วของบัญชี",
     label: "ชื่อผู้ใช้ (Username) หรืออีเมล",
-    placeholder: "เช่น somrudee.j หรือ somrudee.j@ddc.mail.go.th",
+    placeholder: "กรอกชื่อผู้ใช้ หรืออีเมล @ddc.mail.go.th",
     required: "กรุณากรอกชื่อผู้ใช้หรืออีเมล",
     notFound: "ไม่พบบัญชีนี้ในระบบ กรุณาตรวจสอบอีกครั้ง หรือติดต่อผู้ดูแลระบบ",
     submit: "ส่งลิงก์ตั้ง PIN ใหม่",
@@ -26,15 +26,10 @@ export const forgotPinText = {
     expiresTitle: "ลิงก์มีอายุ 30 นาที และใช้ได้ครั้งเดียว",
     expiresIn: (mmss) => `ลิงก์จะหมดอายุในอีก ${mmss} นาที`,
     expired: "ลิงก์หมดอายุแล้ว กรุณาขอลิงก์ใหม่",
-    open: "จำลองการเปิดลิงก์จากอีเมล",
     resend: "ส่งลิงก์อีกครั้ง",
     resent: "ส่งลิงก์ใหม่แล้ว ลิงก์เดิมถูกยกเลิก",
     change: "เปลี่ยนบัญชี",
     hint: "ไม่พบอีเมล? ตรวจสอบโฟลเดอร์จดหมายขยะ หรือรอ 1 – 2 นาทีแล้วกดส่งอีกครั้ง",
-    emailPreview: {
-      from: "จาก: e-Pinkforms <no-reply@ddc.mail.go.th>",
-      subject: "เรื่อง: ลิงก์ตั้ง PIN ใหม่สำหรับบัญชีของคุณ",
-    },
   },
 
   // ขั้น 3
@@ -57,7 +52,6 @@ export const forgotPinText = {
       history: "ไม่ซ้ำกับ PIN 3 ครั้งล่าสุด",
       match: "PIN ทั้ง 2 ช่องตรงกัน",
     },
-    demoHint: (pins) => `จำลอง: PIN 3 ครั้งล่าสุดของบัญชีนี้คือ ${pins.join(" / ")} · รหัสผ่าน "wrongpass" = ไม่ถูกต้อง`,
     submit: "บันทึก PIN ใหม่และปลดล็อกบัญชี",
   },
 
@@ -73,7 +67,8 @@ export const forgotPinText = {
     submit: "ไปหน้าเข้าสู่ระบบ",
   },
 
-  // ข้อมูลจำลองของ Prototype
+  // ข้อมูลจำลองของ Prototype (ไม่ render บนหน้าจอ — ใช้ตรวจในหน้าและสร้าง authText.demoHints.forgotPin)
+  // ชั่วคราวจนกว่าจะมี API: backend ตรวจ PIN ซ้ำ / รหัสผ่าน และออกลิงก์ในอีเมลเอง
   demo: {
     emailDomain: "ddc.mail.go.th",
     recentPins: ["482913", "730516", "915382"],

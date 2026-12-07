@@ -31,7 +31,7 @@ const { xs } = useDisplay();
       </div>
       <slot />
     </div>
-    <SecondaryButton :icon="actionIcon" height="control-md" class="flex-shrink-0" :block="xs" @click="$emit('download')">
+    <SecondaryButton :icon="actionIcon" class="flex-shrink-0" :block="xs" @click="$emit('download')">
       {{ action }}
     </SecondaryButton>
   </div>

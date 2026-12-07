@@ -91,7 +91,7 @@ export const usersText = {
   },
   history: {
     title: "ประวัติการจัดการผู้ใช้",
-    subtitle: "บันทึกการเพิ่ม แก้ไข ระงับ และกำหนดสิทธิ์ผู้ใช้งาน (TOR 4.1.12)",
+    subtitle: "บันทึกการเพิ่ม แก้ไข ระงับ และกำหนดสิทธิ์ผู้ใช้งาน",
     headers: [
       { title: "วันเวลา", key: "at" },
       { title: "ผู้ดำเนินการ", key: "actor" },
@@ -131,6 +131,8 @@ export const usersText = {
     via: "ช่องทาง",
     viaActivate: "ลิงก์ยืนยันอีเมลบัญชีใหม่ (ตั้งรหัสผ่าน + PIN)",
     viaReset: "ลิงก์ลืมรหัสผ่าน",
+    viaPin: "รหัสผ่าน + PIN 6 หลัก",
+    viaThaid: (maskedCid) => `ThaID (เลขประจำตัวประชาชน ${maskedCid})`,
   },
   form: {
     addTitle: "เพิ่มผู้ใช้งาน",

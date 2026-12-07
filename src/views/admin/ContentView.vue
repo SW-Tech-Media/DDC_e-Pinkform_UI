@@ -16,11 +16,9 @@ import ContentFormDialog from "@/components/content-admin/ContentFormDialog.vue"
 import { contentAdminText as t } from "@/content/content-admin.js";
 import { contentCategories, contentItems, contentNow, contentSections, contentStatuses } from "@/mocks/content-admin.js";
 import { formatDate, formatDateTime, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 
 const session = useSessionStore();
-session.signInAs("somrudee");
 const router = useRouter();
 
 const list = ref(contentItems.map((c) => ({ ...c, attachments: [...c.attachments] })));
@@ -56,9 +54,14 @@ const visible = computed(() => {
 });
 const isScheduled = (c) => c.status === "published" && c.publishedOn > contentNow.slice(0, 10);
 
-// ---------- ดูตัวอย่างบนเว็บ ----------
+// ---------- ดูบนเว็บไซต์ (เปิดแท็บใหม่) ----------
+// รายการ = หน้าของรายการนั้น · ปุ่มบนหัวหน้า = หน้ารวมของแท็บที่เลือก (ข่าว → P-04 · กฎหมาย / คู่มือ → P-05)
 const previewTo = (c) =>
-  c?.section === "news" ? { name: "portal-news-detail", params: { id: c.newsId ?? String(c.id) } } : { name: "portal-laws" };
+  c.section !== "news"
+    ? { name: "portal-laws" }
+    : c.id
+      ? { name: "portal-news-detail", params: { id: c.newsId ?? String(c.id) } }
+      : { name: "portal-news" };
 const preview = (c) => window.open(router.resolve(previewTo(c)).href, "_blank");
 
 // ---------- เพิ่ม / แก้ไข / ลบ ----------
@@ -88,10 +91,10 @@ const remove = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-arrow-up-right-from-square" @click="preview(tab === 'news' ? visible[0] : { section: tab })">
+        <SecondaryButton icon="fas fa-arrow-up-right-from-square" @click="preview({ section: tab })">
           {{ t.actions.previewSite }}
         </SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="openEditor()">
+        <v-btn color="primary" prepend-icon="fas fa-plus" @click="openEditor()">
           {{ t.actions.add }}
         </v-btn>
       </template>
@@ -143,7 +146,7 @@ const remove = () => {
         </template>
         <template #item.actions="{ item }">
           <div class="d-flex justify-center ga-2">
-            <TableIconButton icon="far fa-eye" :label="t.preview" @click="preview(item)" />
+            <TableIconButton icon="far fa-eye" :label="t.preview(item.title)" @click="preview(item)" />
             <TableIconButton icon="far fa-pen-to-square" :label="t.edit" @click="openEditor(item)" />
             <TableIconButton icon="far fa-trash-can" :label="t.remove" tone="status-danger-fg" @click="askRemove(item)" />
           </div>

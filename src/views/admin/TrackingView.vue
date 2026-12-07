@@ -1,7 +1,7 @@
 <script setup>
 // D12 ติดตามสถานะคำขอ — Figma 19:2790
 // ไม่ระบุคำขอ = ตารางรายการติดตามสถานะ (TOR 4.4.2 (8)) · ?ref=<Reference No.> = รายละเอียดคำขอ
-import { downloadCsv } from "@/utils/csv.js";
+// เอกสารที่ออกแล้ว: PDF = พิมพ์แม่แบบที่ซ่อนไว้ (.pf-print-only) ด้วย printElement · XML = certificate-xml.js (ตัวสร้างเดียวกับ B-10)
 import { computed, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
@@ -18,14 +18,22 @@ import ApplicantCard from "@/components/tracking/ApplicantCard.vue";
 import IssuedDocuments from "@/components/tracking/IssuedDocuments.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import TableIconButton from "@/components/TableIconButton.vue";
+import CertificatePreview from "@/components/review/CertificatePreview.vue";
+import ReceiptPreview from "@/components/receipts/ReceiptPreview.vue";
+import { certificateFileBase, downloadCertificateXml } from "@/components/certificates/certificate-xml.js";
+import { certificatesText } from "@/content/certificates.js";
 import { trackingText as t } from "@/content/tracking.js";
 import { reviewText } from "@/content/review.js";
 import { requestDetails, requestStatuses, requestSteps, requests } from "@/mocks/requests.js";
 import { issuedDocuments, simpleHistory, trackingExtras } from "@/mocks/review.js";
+import { certificateDetail, certificates } from "@/mocks/certificates.js";
+import { receipts } from "@/mocks/receipts.js";
 import { useReviewStore } from "@/stores/review.js";
 import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 import { formatDate, formatDateTimeSec, formatNumber, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { printElement, safeFileName } from "@/utils/download.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -126,17 +134,41 @@ const applicant = computed(() => ({
 }));
 const docs = computed(() => issuedDocuments[req.value.ref] ?? []);
 
-// ----- ดาวน์โหลด (จำลอง) -----
+// ----- ไฟล์: ประวัติสถานะ (CSV) · ใบรับรองฯ (PDF / XML) · ใบเสร็จ (PDF) -----
+// ชั่วคราวจนกว่าจะมี API: ไฟล์สร้างจากข้อมูลบนจอ และ backend บันทึก Audit เองเมื่อส่งไฟล์ (TOR 4.1.15) — menu "tracking"
+const audit = useAuditStore();
 const snack = ref({ show: false, text: "" });
 const notify = (text) => (snack.value = { show: true, text });
 const downloadHistory = () => {
   const rows = history.value.map((e) => {
     const base = e.event ? reviewText.history.events[e.event] : requestStatuses[e.status];
-    return [e.label ?? base.label, e.detail, formatDateTimeSec(e.at), e.by];
+    return [e.label ?? base.label, e.detail ?? "", formatDateTimeSec(e.at), e.by ?? ""];
   });
-  const name = `${req.value.ref}-history.csv`;
+  const name = t.history.file(req.value.ref);
   downloadCsv(name, Object.values(t.history.headers), rows);
-  notify(t.downloaded(name));
+  audit.record("tracking", "export", name);
+  notify(t.history.exported(rows.length));
+};
+
+// ใบรับรองฯ / ใบเสร็จของคำขอนี้ (ข้อมูลเดียวกับหน้า B-10 / B-12)
+const certificate = computed(() => (req.value ? certificates.find((c) => c.ref === req.value.ref) ?? null : null));
+const certDetail = computed(() => (certificate.value ? certificateDetail(certificate.value) : null));
+const receipt = computed(() => (req.value ? receipts.find((r) => r.requestNo === req.value.ref) ?? null : null));
+const certPrint = ref(null);
+const receiptPrint = ref(null);
+const downloadDoc = (doc, format) => {
+  if (doc.id === "cert" && format === "XML" && certificate.value) {
+    const name = downloadCertificateXml(certificate.value);
+    audit.record("tracking", "download", name);
+    notify(t.downloaded(name));
+    return;
+  }
+  // PDF: หน้าต่างพิมพ์ของเบราว์เซอร์ (ไม่มี toast) — ชื่อไฟล์ตั้งจาก document.title
+  const target = doc.id === "cert" ? certPrint.value : receiptPrint.value;
+  if (!target) return;
+  const title = doc.id === "cert" ? certificateFileBase(doc.number) : safeFileName(`${t.issued.receiptFile}_${doc.number}`);
+  printElement(target, { title });
+  audit.record("tracking", "download", `${title}.pdf`);
 };
 
 // ----- ตารางรายการ -----
@@ -220,7 +252,7 @@ const open = (item) => router.push({ query: { ref: item.ref } });
 
           <SectionCard :title="t.history.title" flush>
             <template #actions>
-              <v-btn variant="text" color="primary" prepend-icon="fas fa-download" @click="downloadHistory">
+              <v-btn variant="text" color="primary" prepend-icon="fas fa-file-csv" :disabled="!history.length" @click="downloadHistory">
                 {{ t.history.download }}
               </v-btn>
             </template>
@@ -230,7 +262,7 @@ const open = (item) => router.push({ query: { ref: item.ref } });
 
         <v-col cols="12" lg="4" class="d-flex flex-column ga-6 min-w-0">
           <ApplicantCard :applicant="applicant" :agent="full?.agent ?? null" />
-          <IssuedDocuments :documents="docs" @download="(n) => notify(t.downloaded(n))" />
+          <IssuedDocuments :documents="docs" @download="downloadDoc" />
           <v-btn
             v-if="!full || req.statusKey === 'pending'"
             variant="outlined"
@@ -251,6 +283,22 @@ const open = (item) => router.push({ query: { ref: item.ref } });
           </v-btn>
         </v-col>
       </v-row>
+
+      <!-- แม่แบบสำหรับพิมพ์ / บันทึก PDF (ซ่อนบนจอ) — ใบรับรองฯ ครบ 3 ฉบับ (ไม่มีลายน้ำ) และใบเสร็จ -->
+      <div v-if="certificate && certDetail" ref="certPrint" class="pf-print-only">
+        <CertificatePreview
+          v-for="v in certificatesText.preview.variants"
+          :key="v.value"
+          :detail="certDetail"
+          :variant="v.value"
+          :certificate-no="certificate.certNo"
+          :watermark="false"
+          class="print-page"
+        />
+      </div>
+      <div v-if="receipt" ref="receiptPrint" class="pf-print-only">
+        <ReceiptPreview :receipt="receipt" />
+      </div>
     </template>
 
     <!-- รายการติดตามสถานะ (TOR 4.4.2 (8)) -->
@@ -299,7 +347,7 @@ const open = (item) => router.push({ query: { ref: item.ref } });
   overflow-x: auto;
 }
 .steps-inner {
-  min-width: calc(var(--pf-size-control-lg) * 13);
+  min-width: var(--pf-size-dialog-md);
 }
 /* 9 ขั้นในการ์ดแคบ: ลดสัดส่วนเส้นเชื่อมให้ป้ายชื่อขั้นกว้างขึ้นตาม Figma */
 .steps-inner :deep(.connector) {
@@ -307,7 +355,14 @@ const open = (item) => router.push({ query: { ref: item.ref } });
   min-width: var(--pf-space-8);
 }
 .company {
-  min-width: calc(var(--pf-size-control-lg) * 4);
+  min-width: calc(var(--pf-space-120) + var(--pf-space-80));
+}
+/* พิมพ์ใบรับรองฯ: ฉบับละหน้า */
+.print-page {
+  break-inside: avoid;
+}
+.print-page + .print-page {
+  break-before: page;
 }
 .list-table :deep(tbody tr) {
   cursor: pointer;

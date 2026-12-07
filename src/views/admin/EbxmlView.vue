@@ -16,19 +16,18 @@ import AppDialog from "@/components/AppDialog.vue";
 import DateField from "@/components/DateField.vue";
 import CodeViewer from "@/components/CodeViewer.vue";
 import RetryHistory from "@/components/ebxml/RetryHistory.vue";
-import CpaDialog from "@/components/ebxml/CpaDialog.vue";
 import { buildHeaderXml, buildPayloadXml, ebxmlText as t } from "@/content/ebxml.js";
 import { common } from "@/content/common.js";
 import { directions, ebxmlToday, maxRetry, messages, messageTypes, sessionMessages } from "@/mocks/ebxml.js";
-import { pendingCodeNote } from "@/mocks/message-types.js";
 import { formatDate, formatNumber, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 import { usePaymentsStore } from "@/stores/payments.js";
 import { useReviewStore } from "@/stores/review.js";
 
 const session = useSessionStore();
-session.signInAs("thanakorn");
 const route = useRoute();
 const router = useRouter();
 
@@ -48,8 +47,9 @@ watch(
   },
   { immediate: true }
 );
-const snack = reactive({ show: false, text: "" });
-const notify = (text) => Object.assign(snack, { show: true, text });
+// ok = false → แจ้งไม่สำเร็จ (ไอคอนเตือน) เช่น คัดลอกไม่ได้เพราะเบราว์เซอร์ไม่อนุญาต clipboard
+const snack = reactive({ show: false, text: "", ok: true });
+const notify = (text, ok = true) => Object.assign(snack, { show: true, text, ok });
 
 // ---------- KPI (คำนวณจากรายการจริง — รับ / ส่ง / อัตราสำเร็จ นับเฉพาะวันนี้) ----------
 const count = (status) => list.value.filter((m) => m.status === status).length;
@@ -97,6 +97,8 @@ const clearRequest = () => {
   syncQuery();
 };
 const typeLabel = (key) => messageTypes[key].code ?? `${messageTypes[key].label}*`;
+// บรรทัดรองของชื่อข้อความ — มีรหัสแล้ว = ชื่อภาษาไทย · ยังไม่มีรหัส = ชื่อ Action ของ ebXML (D10)
+const typeCaption = (key) => (messageTypes[key].code ? messageTypes[key].label : t.actionLine(messageTypes[key].action));
 const typeItems = [
   { title: t.filters.allTypes, value: null },
   ...Object.keys(messageTypes).map((key) => ({ title: typeLabel(key), value: key })),
@@ -122,6 +124,29 @@ const filtered = computed(() => {
   );
 });
 
+// ---------- ส่งออก Transaction Log (CSV) ตามตัวกรองปัจจุบัน ทุกแถว (ไม่ใช่เฉพาะหน้าที่แสดง) ----------
+const exportLog = () => {
+  const rows = filtered.value;
+  if (!rows.length) return;
+  const file = `${t.csv.file}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    t.csv.headers,
+    rows.map((m) => [
+      `${formatDate(m.at)} ${m.time}`,
+      m.id,
+      typeLabel(m.type),
+      m.reference,
+      directions[m.direction].label,
+      m.route,
+      m.signature ? t.signature.pass : t.signature.fail,
+      statusBadge(m).label,
+    ])
+  );
+  useAuditStore().record("ebxml", "export", file);
+  notify(t.actions.exported(rows.length));
+};
+
 const statusBadge = (m) =>
   ({
     success: { tone: "success", label: t.status.success },
@@ -137,6 +162,11 @@ const requestCount = computed(() => list.value.filter((m) => m.requestRef === re
 // ลิงก์กลับไปหน้าติดตามสถานะ — เฉพาะคำขอใบรับรองฯ และผู้ใช้ที่มีสิทธิ์เมนูนั้น (backend เป็นผู้ตรวจจริง)
 const canTrack = computed(() => /^PF\d+$/.test(requestRef.value) && session.can("tracking"));
 const selected = computed(() => list.value.find((m) => m.id === selectedId.value));
+// คำอธิบายใต้หัว ebXML Header — ชื่อข้อความ · ต้นทาง → ปลายทาง (ไม่แสดงเลขขั้นของ Flow)
+const selectedCaption = computed(() => (selected.value ? `${typeLabel(selected.value.type)} · ${selected.value.route}` : ""));
+// ตั้งค่า CPA ของข้อความที่เลือก — เปิดหน้า B-23 ที่ CPA นั้น · แสดงเฉพาะผู้มีสิทธิ์เมนู CPA (backend เป็นผู้ตรวจจริง)
+const canCpa = computed(() => session.can("cpa"));
+const cpaLink = computed(() => ({ name: "admin-cpa", query: selected.value ? { id: selected.value.header.cpaId } : {} }));
 // ข้อความในรอบนี้ที่ไม่อยู่ในวันที่ที่กรอง (วันที่จริงต่างจากวันที่ของข้อมูลจำลอง) — แจ้งให้เปิดดูทุกวันที่
 const freshHidden = computed(() => (filters.date ? fresh.value.filter((m) => m.date !== filters.date).length : 0));
 const showFresh = () => {
@@ -163,23 +193,19 @@ const copyPayload = async () => {
     .join("\n");
   try {
     await navigator.clipboard.writeText(text);
+    notify(t.payload.copied);
   } catch {
-    /* Prototype — ไม่มีสิทธิ์ clipboard ก็แจ้งผลเหมือนเดิม */
+    notify(common.feedback.copyFailed, false);
   }
-  notify(t.payload.copied);
 };
-
-const cpaOpen = ref(false);
 </script>
 
 <template>
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton prepend-icon="fas fa-sliders" @click="cpaOpen = true">{{ t.actions.cpa }}</SecondaryButton>
-        <SecondaryButton prepend-icon="fas fa-download" @click="notify(t.actions.exported(filtered.length))">
-          {{ t.actions.exportLog }}
-        </SecondaryButton>
+        <SecondaryButton v-if="canCpa" icon="fas fa-sliders" :to="cpaLink">{{ t.actions.cpa }}</SecondaryButton>
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!filtered.length" @click="exportLog">{{ t.actions.exportLog }}</SecondaryButton>
       </template>
     </PageHeader>
 
@@ -193,13 +219,12 @@ const cpaOpen = ref(false);
         <div class="d-flex flex-wrap justify-end ga-2">
           <SecondaryButton
             v-if="canTrack"
-            height="control-md"
             prepend-icon="fas fa-list-check"
             :to="{ name: 'admin-tracking', query: { ref: requestRef } }"
           >
             {{ t.byRequest.openTracking }}
           </SecondaryButton>
-          <SecondaryButton height="control-md" prepend-icon="fas fa-xmark" @click="clearRequest">{{ t.byRequest.clear }}</SecondaryButton>
+          <SecondaryButton prepend-icon="fas fa-xmark" @click="clearRequest">{{ t.byRequest.clear }}</SecondaryButton>
         </div>
       </template>
     </AlertBox>
@@ -207,7 +232,7 @@ const cpaOpen = ref(false);
     <AlertBox v-if="freshHidden" tone="info" icon="fas fa-bell" :title="t.fresh.title(freshHidden)" class="mb-6">
       {{ t.fresh.body }}
       <template #aside>
-        <SecondaryButton height="control-md" prepend-icon="far fa-calendar" @click="showFresh">{{ t.fresh.show }}</SecondaryButton>
+        <SecondaryButton prepend-icon="far fa-calendar" @click="showFresh">{{ t.fresh.show }}</SecondaryButton>
       </template>
     </AlertBox>
 
@@ -251,12 +276,8 @@ const cpaOpen = ref(false);
         </template>
         <template #item.docType="{ item }">
           <div class="py-2 msg">
-            <div class="pf-type-body-sm-strong">
-              {{ item.step ? `${item.step}. ` : "" }}{{ item.code ?? `${messageTypes[item.type].label}*` }}
-            </div>
-            <div class="pf-type-caption text-text-tertiary">
-              {{ item.code ? messageTypes[item.type].label : pendingCodeNote[item.type] }}{{ item.note ? ` · ${item.note}` : "" }}
-            </div>
+            <div class="pf-type-body-sm-strong">{{ typeLabel(item.type) }}</div>
+            <div class="pf-type-caption text-text-tertiary">{{ typeCaption(item.type) }}{{ item.note ? ` · ${item.note}` : "" }}</div>
           </div>
         </template>
         <template #item.reference="{ item }">
@@ -298,7 +319,7 @@ const cpaOpen = ref(false);
           <CodeViewer
             :lines="buildHeaderXml(selected)"
             :title="t.detail.header(selected.short)"
-            :caption="selected.routeLabel"
+            :caption="selectedCaption"
           />
         </v-col>
         <v-col cols="12" lg="5" class="pa-6">
@@ -307,13 +328,12 @@ const cpaOpen = ref(false);
             <v-btn
               color="primary"
               prepend-icon="fas fa-arrows-rotate"
-              :height="size['control-md']"
               :disabled="selected.status === 'success'"
               @click="resend(selected)"
             >
               {{ t.detail.resendNow }}
             </v-btn>
-            <SecondaryButton prepend-icon="fas fa-code" :height="size['control-md']" @click="openPayload(selected)">
+            <SecondaryButton prepend-icon="fas fa-code" @click="openPayload(selected)">
               {{ t.detail.viewPayload }}
             </SecondaryButton>
           </div>
@@ -332,15 +352,18 @@ const cpaOpen = ref(false);
         <CodeViewer v-if="payload.msg" :lines="buildPayloadXml(payload.msg)" />
       </div>
       <template #actions>
-        <SecondaryButton prepend-icon="far fa-copy" :height="size['control-md']" @click="copyPayload">{{ t.payload.copy }}</SecondaryButton>
-        <v-btn color="primary" :height="size['control-md']" @click="payload.open = false">{{ common.actions.close }}</v-btn>
+        <SecondaryButton prepend-icon="far fa-copy" @click="copyPayload">{{ t.payload.copy }}</SecondaryButton>
+        <v-btn color="primary" @click="payload.open = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 
-    <CpaDialog v-model="cpaOpen" :cpa-id="selected?.header.cpaId" @saved="notify" />
-
     <v-snackbar v-model="snack.show" color="bg-bg-inverse" location="bottom right" :timeout="3000">
-      <v-icon icon="fas fa-circle-check" color="text-text-on-inverse-accent" size="small" class="me-2" />
+      <v-icon
+        :icon="snack.ok ? 'fas fa-circle-check' : 'fas fa-circle-exclamation'"
+        color="text-text-on-inverse-accent"
+        size="small"
+        class="me-2"
+      />
       {{ snack.text }}
     </v-snackbar>
   </AdminLayout>

@@ -8,7 +8,6 @@ import FieldLabel from "@/components/FieldLabel.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import { masterText } from "@/content/master-data.js";
 import { formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   org: { type: Object, required: true },
@@ -38,7 +37,7 @@ const save = async () => {
 <template>
   <SectionCard :title="t.title" :subtitle="t.subtitle">
     <template #actions>
-      <SecondaryButton v-if="!editing" icon="fas fa-pen" height="control-md" @click="start">{{ t.edit }}</SecondaryButton>
+      <SecondaryButton v-if="!editing" icon="fas fa-pen" @click="start">{{ t.edit }}</SecondaryButton>
     </template>
 
     <KeyValueList v-if="!editing" :items="items" :columns="smAndUp ? 2 : 1" />
@@ -60,8 +59,8 @@ const save = async () => {
         </v-col>
       </v-row>
       <div class="d-flex justify-end flex-wrap ga-2 mt-6">
-        <SecondaryButton height="control-md" @click="editing = false">{{ t.cancel }}</SecondaryButton>
-        <v-btn type="submit" color="primary" prepend-icon="fas fa-check" :height="size['control-md']">{{ t.save }}</v-btn>
+        <SecondaryButton @click="editing = false">{{ t.cancel }}</SecondaryButton>
+        <v-btn type="submit" color="primary" prepend-icon="fas fa-check">{{ t.save }}</v-btn>
       </div>
     </v-form>
 

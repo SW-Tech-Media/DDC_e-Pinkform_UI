@@ -11,9 +11,11 @@ import { usePaymentsStore } from "@/stores/payments.js";
 import { nowThaiIso } from "@/utils/format.js";
 import { nowMs } from "@/utils/clock.js";
 
+// ref / code มาจาก URL (/admin/requests/:ref, ?decided=) — อ่านผ่าน own() ที่ใช้ Object.hasOwn กันชื่อ property ที่สืบทอดมา เช่น "constructor"
+const own = (obj, key) => (typeof key === "string" && Object.hasOwn(obj, key) ? obj[key] : undefined);
 const statusByRef = Object.fromEntries(requests.map((r) => [r.ref, r.status]));
 const replyByCode = Object.fromEntries(replyMessages.map((m) => [m.code, m]));
-const replyLabel = (code) => (replyByCode[code] ? reviewText.reply.item(replyByCode[code]) : null);
+const replyLabel = (code) => (own(replyByCode, code) ? reviewText.reply.item(replyByCode[code]) : null);
 const S = (key) => requestStatuses[key].label;
 const t = reviewText.info;
 const editLabels = {
@@ -23,14 +25,15 @@ const editLabels = {
 
 // คำขอที่มีผลแล้วในข้อมูลจำลอง (d.decision) เริ่มต้นด้วยผลนั้น — seeded = ไม่ได้บันทึกในรอบนี้ สถานะจึงตามข้อมูลจำลอง
 // replyType = ประเภทข้อความตอบกลับที่เลือกดู (approve | reject) — คำขอที่พบแหล่งผลิตในพื้นที่โรคระบาดเริ่มที่ "ไม่อนุมัติ" (R05 ตาม Figma D10)
+const detailByRef = (ref) => own(requestDetails, ref);
 const newRecord = (ref) => {
-  const d = requestDetails[ref];
+  const d = detailByRef(ref);
   const seeded = d?.decision ? { ...d.decision, seeded: true } : null;
   const note = d?.outbreakNote && !seeded ? reviewText.reply.defaultNote(d.outbreakNote.item, d.outbreakNote.freeAt) : "";
   const replyCode = seeded ? (seeded.replyCode ?? null) : d?.outbreakNote ? defaultReplyCode : null;
   return {
     checks: checklistItems.filter((c) => c.checked || seeded?.type === "approved").map((c) => c.id),
-    replyType: replyByCode[replyCode]?.type ?? (seeded?.type === "rejected" ? "reject" : "approve"),
+    replyType: own(replyByCode, replyCode)?.type ?? (seeded?.type === "rejected" ? "reject" : "approve"),
     replyCode,
     note,
     defaultNote: note, // ข้อความแนะนำการแก้ไขแหล่งผลิต (ใช้กับการไม่อนุมัติ)
@@ -44,33 +47,33 @@ const newRecord = (ref) => {
 export const useReviewStore = defineStore("review", {
   state: () => ({ records: {} }),
   getters: {
-    record: (state) => (ref) => state.records[ref],
-    replyOf: () => (code) => replyByCode[code] ?? null,
+    record: (state) => (ref) => own(state.records, ref),
+    replyOf: () => (code) => own(replyByCode, code) ?? null,
     // รายการข้อความตอบกลับตามประเภทการตัดสิน (TOR 4.4.2 (6)) — approve | reject
     repliesOf: () => (type) => replyMessages.filter((m) => m.type === type),
     // รายละเอียดคำขอหลังรวมข้อมูลที่เจ้าหน้าที่แก้ไข
     detailOf: (state) => (ref) => {
-      const d = requestDetails[ref];
+      const d = detailByRef(ref);
       if (!d) return null;
-      const e = state.records[ref]?.edits ?? { exporter: {}, consignee: {} };
+      const e = own(state.records, ref)?.edits ?? { exporter: {}, consignee: {} };
       return { ...d, exporter: { ...d.exporter, ...e.exporter }, consignee: { ...d.consignee, ...e.consignee } };
     },
     // สถานะปัจจุบัน (key ใน requestStatuses) — ผลที่เจ้าหน้าที่บันทึกในรอบนี้มาก่อนสถานะในข้อมูลจำลอง
     // อนุมัติในรอบนี้ = "รอการชำระเงิน" ทันที เพราะระบบสร้างและส่งคำสั่งชำระทันทีที่อนุมัติ (Flow 7 ขั้น 6–7, Flow 9 ขั้น 4 → 5)
     // ระหว่างนี้ยังยกเลิกการอนุมัติได้ภายใน 15 นาที (undoDeadline) — ยกเลิกแล้วคำสั่งชำระถูกยกเลิกและคำขอกลับไปรอพิจารณา
     statusOf: (state) => (ref) => {
-      const dec = state.records[ref]?.decision;
-      if (!dec || dec.seeded) return statusByRef[ref];
+      const dec = own(state.records, ref)?.decision;
+      if (!dec || dec.seeded) return own(statusByRef, ref);
       return dec.type === "approved" ? "awaitingPayment" : dec.type;
     },
     undoDeadline: (state) => (ref) => {
-      const dec = state.records[ref]?.decision;
+      const dec = own(state.records, ref)?.decision;
       return dec?.type === "approved" ? new Date(dec.at).getTime() + undoWindowMinutes * 60 * 1000 : null;
     },
   },
   actions: {
     ensure(ref) {
-      if (!this.records[ref]) this.records[ref] = newRecord(ref);
+      if (!own(this.records, ref)) this.records[ref] = newRecord(ref);
       return this.records[ref];
     },
     setChecks(ref, ids) {
@@ -86,7 +89,7 @@ export const useReviewStore = defineStore("review", {
     setReplyType(ref, type) {
       const r = this.ensure(ref);
       r.replyType = type;
-      if (r.replyCode && replyByCode[r.replyCode]?.type !== type) r.replyCode = null;
+      if (r.replyCode && own(replyByCode, r.replyCode)?.type !== type) r.replyCode = null;
       if (type === "approve" && r.note === r.defaultNote) r.note = "";
       if (type === "reject" && !r.note) r.note = r.defaultNote;
     },
@@ -109,7 +112,7 @@ export const useReviewStore = defineStore("review", {
     approve(ref, by) {
       const r = this.ensure(ref);
       if (r.decision || r.checks.length !== checklistItems.length) return false;
-      if (r.replyCode && replyByCode[r.replyCode]?.type !== "approve") return false;
+      if (r.replyCode && own(replyByCode, r.replyCode)?.type !== "approve") return false;
       const at = nowThaiIso();
       const payment = usePaymentsStore().createOrder(ref, at);
       r.decision = { type: "approved", at, by, replyCode: r.replyCode, note: r.note, paymentId: payment.id };
@@ -133,7 +136,7 @@ export const useReviewStore = defineStore("review", {
     // ไม่อนุมัติ: ต้องเลือกข้อความตอบกลับประเภท "ไม่อนุมัติ" — คืน false ถ้าไม่ผ่านเงื่อนไข
     reject(ref, by) {
       const r = this.ensure(ref);
-      if (r.decision || replyByCode[r.replyCode]?.type !== "reject") return false;
+      if (r.decision || own(replyByCode, r.replyCode)?.type !== "reject") return false;
       const at = nowThaiIso();
       // แจ้งผู้ยื่นทางอีเมลอัตโนมัติ (G-06 · TOR 7.8.32) — ชั่วคราวจนกว่าจะมี API: backend ส่งอีเมลและบันทึกผลการส่ง
       const d = requestDetails[ref];

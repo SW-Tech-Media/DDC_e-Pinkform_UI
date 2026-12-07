@@ -5,6 +5,7 @@ import { reactive, ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import DateField from "@/components/DateField.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { reportsText } from "@/content/reports.js";
 import { common } from "@/content/common.js";
 
@@ -58,7 +59,7 @@ const save = () => {
       </div>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="far fa-floppy-disk" @click="save">{{ common.actions.save }}</v-btn>
     </template>
   </AppDialog>

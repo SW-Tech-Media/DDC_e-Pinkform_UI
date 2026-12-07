@@ -1,5 +1,6 @@
 // ข้อความของหน้า Portal ที่ยังไม่มีดีไซน์ใน Figma (P-04 – P-07)
 // ข้อมูลจำลองอยู่ที่ src/mocks/portal-pages.js
+import { common } from "@/content/common.js";
 
 const crumbHome = { title: "หน้าแรก", to: { name: "portal-home" } };
 
@@ -30,7 +31,8 @@ export const newsDetailText = {
   views: (n) => `เข้าชม ${n} ครั้ง`,
   attachments: "ไฟล์แนบ",
   download: "ดาวน์โหลด",
-  downloaded: (name) => `จำลองการดาวน์โหลดไฟล์ “${name}” เรียบร้อย`,
+  // ไฟล์จริงอยู่ที่ public/docs/portal/<ชื่อไฟล์ตาม mock>
+  downloaded: common.feedback.downloadStarted,
   related: "ข่าวอื่น ๆ ที่เกี่ยวข้อง",
   back: "กลับไปหน้าข่าวทั้งหมด",
   source: "ที่มา: กองโรคติดต่อทั่วไป กรมควบคุมโรค",
@@ -57,7 +59,8 @@ export const lawsText = {
   published: "ประกาศเมื่อ",
   updated: "ปรับปรุงเมื่อ",
   download: "ดาวน์โหลด PDF",
-  downloaded: (name) => `จำลองการดาวน์โหลด “${name}” (PDF) เรียบร้อย`,
+  // ไฟล์จริงอยู่ที่ public/docs/portal/<title>.pdf
+  downloaded: common.feedback.downloadStarted,
   count: (n) => `${n} เอกสาร`,
   manualNote: {
     title: "คู่มือสำหรับผู้ประกอบการ",
@@ -214,7 +217,7 @@ export const cookiePolicy = {
       title: "วัตถุประสงค์ในการใช้คุกกี้",
       items: [
         "ให้เว็บไซต์ทำงานได้อย่างถูกต้องและปลอดภัย",
-        "นับจำนวนผู้เข้าชมเว็บไซต์และจัดทำรายงานสถิติ (TOR 4.1.13)",
+        "นับจำนวนผู้เข้าชมเว็บไซต์และจัดทำรายงานสถิติ",
         "วิเคราะห์พฤติกรรมการใช้งานเพื่อปรับปรุงเนื้อหาและบริการ",
         "จดจำการตั้งค่าที่ท่านเลือก เช่น การยอมรับคุกกี้",
       ],

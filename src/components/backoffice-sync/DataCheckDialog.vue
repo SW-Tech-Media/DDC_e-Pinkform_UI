@@ -8,7 +8,6 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import { backofficeSyncText } from "@/content/backoffice-sync.js";
 import { common } from "@/content/common.js";
 import { checkFields, mismatches, syncDocTypes } from "@/mocks/backoffice-sync.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   item: { type: Object, default: null },
@@ -77,12 +76,12 @@ const resend = () => {
         variant="outlined"
         color="primary"
         prepend-icon="fas fa-arrows-rotate"
-        :height="size['control-md']"
+       
         @click="resend"
       >
         {{ t.resendFix }}
       </v-btn>
-      <v-btn color="primary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <v-btn color="primary" @click="open = false">{{ common.actions.close }}</v-btn>
     </template>
   </AppDialog>
 </template>

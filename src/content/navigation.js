@@ -36,7 +36,12 @@ export const portalText = {
     ],
     contact: {
       title: "ติดต่อเรา",
-      lines: ["0 2590 XXXX", "pinkforms@ddc.example", "จันทร์ – ศุกร์ 08:30 – 16:30 น."],
+      // href = ลิงก์โทร / อีเมล (ไม่มี = ข้อความธรรมดา)
+      lines: [
+        { text: "สายด่วนกรมควบคุมโรค 1422", href: "tel:1422" },
+        { text: "saraban@ddc.mail.go.th", href: "mailto:saraban@ddc.mail.go.th" },
+        { text: "จันทร์ – ศุกร์ 08:30 – 16:30 น." },
+      ],
     },
     copyright: "© 2569 กรมควบคุมโรค",
     policies: [
@@ -106,21 +111,25 @@ export const adminNav = [
 ];
 
 export const adminText = {
-  searchPlaceholder: "ค้นหา Reference No. / บริษัท",
+  // ช่องค้นหาบน Topbar → หน้าคำขอใบรับรองฯ (แสดงเฉพาะบัญชีที่ดูเมนูคำขอได้)
+  searchPlaceholder: "ค้นหา Reference No. / ชื่อบริษัท",
+  searchAria: "ค้นหาคำขอด้วย Reference No. หรือชื่อบริษัท",
   notifications: "การแจ้งเตือน",
   notificationsAria: (n) => (n ? `การแจ้งเตือน ${n} รายการ` : "การแจ้งเตือน ไม่มีรายการใหม่"),
   logout: "ออกจากระบบ",
-  // สลับบทบาทเพื่อสาธิตเมนูตามสิทธิ์ (เฉพาะ Prototype — ระบบจริงสิทธิ์มาจากบัญชีที่เข้าสู่ระบบ)
-  demo: {
-    title: "สาธิตบทบาท (Prototype)",
-    figma: "ตาม Figma (เห็นทุกเมนู)",
-    switched: (label) => `สลับเป็น ${label} แล้ว เมนูแสดงตามสิทธิ์ของบทบาทนี้`,
-    accounts: [
-      { username: "superadmin", label: "Super Admin" },
-      { username: "thanakorn.s", label: "Admin · เทคโนโลยีสารสนเทศ" },
-      { username: "somrudee.j", label: "User · ฝ่ายบริการ" },
-      { username: "prapaporn.m", label: "User · ฝ่ายการเงิน" },
-      { username: "wipawan.t", label: "User · ผู้มีอำนาจลงนาม" },
-    ],
+  // เมนู user card — สลับบัญชีที่ใช้งาน ชื่อและบทบาทอ่านจาก mocks/users.js (staff) ตามลำดับ usernames
+  // เมนูบัญชีบน Topbar (มีทุกโหมด: ออกจากระบบ)
+  accountMenu: {
+    triggerAria: (name) => `บัญชีผู้ใช้ ${name} เปิดเมนูบัญชี`,
+    label: "เมนูบัญชีผู้ใช้",
   },
+};
+
+// สลับบัญชีผู้ใช้ใน user card — เฉพาะโหมด mock (MOCK ใน utils/api-mode.js) แยก export ไว้ให้ build โหมด http ตัดทิ้งได้
+export const accountSwitchText = {
+  title: "สลับบัญชีผู้ใช้",
+  switched: (name, role) => `สลับเป็นบัญชี ${name} (${role}) แล้ว`,
+  movedHome: " · บัญชีนี้ไม่มีสิทธิ์หน้าเดิม จึงกลับหน้าหลัก",
+  current: "บัญชีที่ใช้อยู่",
+  usernames: ["superadmin", "thanakorn.s", "somrudee.j", "prapaporn.m", "wipawan.t"],
 };

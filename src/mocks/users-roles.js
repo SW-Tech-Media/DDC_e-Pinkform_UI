@@ -78,7 +78,7 @@ const u = (id, name, username, group, role, pinSet, active, lastActive, extra = 
   id,
   name,
   username,
-  email: `${username}@ddc.example`,
+  email: `${username}@ddc.mail.go.th`,
   group,
   role,
   pinSet,

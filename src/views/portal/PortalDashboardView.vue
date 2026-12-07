@@ -1,6 +1,7 @@
 <script setup>
 // D02 · Portal / Dashboard – Monthly — Figma 26:6812
 // สลับ รายเดือน / รายปี (รายไตรมาส) / ย้อนหลัง 5 ปี · เลือกปี · เลือกประเภทสินค้า → ข้อมูลกราฟและ KPI เปลี่ยนตาม mock
+// ดาวน์โหลดข้อมูล (CSV) = ข้อมูลชุดเดียวกับกราฟและอันดับบนจอ (หน้าสาธารณะ ไม่บันทึก Audit)
 import { computed, ref } from "vue";
 import PortalLayout from "@/layouts/PortalLayout.vue";
 import PageHero from "@/components/PageHero.vue";
@@ -12,6 +13,7 @@ import SegmentedControl from "@/components/portal/SegmentedControl.vue";
 import RankingList from "@/components/portal/RankingList.vue";
 import DonutChart from "@/components/portal/DonutChart.vue";
 import { dashboardText as t, rangeOptions } from "@/content/portal.js";
+import { common } from "@/content/common.js";
 import {
   countryRanking,
   dashboardUpdatedAt,
@@ -26,11 +28,13 @@ import {
   yearlyTotals,
 } from "@/mocks/portal.js";
 import { formatNumber, formatThaiDate, formatTime } from "@/utils/format.js";
+import { downloadCsv } from "@/utils/csv.js";
 
 const range = ref("monthly");
 const year = ref(dashboardYears[0]);
 const product = ref(null);
-const downloaded = ref(false);
+const snackbar = ref(false);
+const snackText = ref("");
 
 const yearItems = dashboardYears.map((y) => ({ title: t.filter.year(y), value: y }));
 const productItems = [{ title: t.filter.allProducts, value: null }, ...productRanking.map((p) => ({ title: p.name, value: p.name }))];
@@ -111,6 +115,33 @@ const outbreakSeries = [{ name: t.outbreak.series, color: "chart-series-3", data
 const outbreakLabels = outbreakFiveYears.map((x) => String(x.year));
 
 const updated = `${formatThaiDate(dashboardUpdatedAt)} ${formatTime(dashboardUpdatedAt)}`;
+
+// ---------- ดาวน์โหลดข้อมูล (CSV) ----------
+// ตาราง 3 ชุดในไฟล์เดียว คั่นด้วยแถวว่าง: ข้อมูลกราฟคำขอ/ใบรับรองฯ · อันดับประเทศปลายทาง · อันดับสินค้า
+// ชั่วคราวจนกว่าจะมี API — เมื่อมี endpoint สถิติให้ดึงไฟล์จาก backend แทนการสร้างจากข้อมูลบนจอ
+function downloadData() {
+  const c = t.csv;
+  const fiveYears = range.value === "fiveYears";
+  const period = fiveYears
+    ? `${yearlyTotals[0].year}-${yearlyTotals.at(-1).year}`
+    : range.value === "yearly"
+      ? `${year.value}_${c.quarterly}`
+      : String(year.value);
+  const file = c.fileName(period, product.value ?? t.filter.allProducts);
+  const label = (l) => (fiveYears ? l : c.periodLabel(l, year.value));
+  const rows = [
+    ...chart.value.labels.map((l, i) => [label(l), chart.value.requests[i], chart.value.certificates[i]]),
+    [],
+    [c.country, c.certCount],
+    ...countries.value.map((x) => [x.name, x.value]),
+    [],
+    [c.product, c.certCount],
+    ...products.value.map((x) => [x.name, x.value]),
+  ];
+  downloadCsv(file, [c.period[range.value], c.requests, c.certificates], rows);
+  snackText.value = common.feedback.downloaded(file);
+  snackbar.value = true;
+}
 </script>
 
 <template>
@@ -129,7 +160,6 @@ const updated = `${formatThaiDate(dashboardUpdatedAt)} ${formatTime(dashboardUpd
             v-model="year"
             :items="yearItems"
             :disabled="range === 'fiveYears'"
-            density="compact"
             hide-details
             class="filter-select"
             :aria-label="t.filter.year('')"
@@ -137,13 +167,12 @@ const updated = `${formatThaiDate(dashboardUpdatedAt)} ${formatTime(dashboardUpd
           <v-select
             v-model="product"
             :items="productItems"
-            density="compact"
             hide-details
             class="filter-select"
             :aria-label="t.filter.allProducts"
           />
           <v-spacer class="d-none d-md-block" />
-          <v-btn variant="outlined" class="outline-btn text-text-primary" prepend-icon="fas fa-download" @click="downloaded = true">
+          <v-btn variant="outlined" class="outline-btn text-text-primary" prepend-icon="fas fa-file-csv" @click="downloadData">
             {{ t.filter.download }}
           </v-btn>
         </div>
@@ -187,18 +216,21 @@ const updated = `${formatThaiDate(dashboardUpdatedAt)} ${formatTime(dashboardUpd
         </v-col>
         <v-col cols="12" lg="4">
           <SectionCard :title="t.outbreak.title" class="h-100">
-            <template #actions>
-              <v-btn variant="text" class="text-text-link" size="small" :to="t.outbreak.to">{{ t.outbreak.more }}</v-btn>
-            </template>
             <BarChart :labels="outbreakLabels" :series="outbreakSeries" :max="40" :axis-label="t.outbreak.axis" />
+            <!-- ลิงก์อยู่ท้ายการ์ด (แบบเดียวกับ "ข่าวอื่น ๆ" ในหน้ารายละเอียดข่าว) เพราะปุ่ม 48 px ของ Portal ไม่พอที่ข้างหัวการ์ด -->
+            <template #footer>
+              <v-btn variant="text" class="text-text-brand px-0" append-icon="fas fa-chevron-right" :to="t.outbreak.to">
+                {{ t.outbreak.more }}
+              </v-btn>
+            </template>
           </SectionCard>
         </v-col>
       </v-row>
     </div>
 
-    <v-snackbar v-model="downloaded" color="primary" :timeout="2500">
+    <v-snackbar v-model="snackbar" color="primary" :timeout="2500">
       <v-icon icon="fas fa-circle-check" start />
-      {{ t.filter.downloaded }}
+      {{ snackText }}
     </v-snackbar>
   </PortalLayout>
 </template>

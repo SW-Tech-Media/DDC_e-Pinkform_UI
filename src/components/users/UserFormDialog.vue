@@ -3,6 +3,7 @@
 import { computed, ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { usersText } from "@/content/users-roles.js";
 import { common } from "@/content/common.js";
 import { groups, roles } from "@/mocks/users-roles.js";
@@ -77,7 +78,7 @@ const submit = async () => {
       </v-row>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-check" @click="submit">{{ t.save }}</v-btn>
     </template>
   </AppDialog>

@@ -3,10 +3,10 @@
 export const contentAdminText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "จัดการเนื้อหาเว็บไซต์" }],
   title: "จัดการเนื้อหาเว็บไซต์",
-  description: "เพิ่ม แก้ไข ลบ ข่าวประชาสัมพันธ์ เอกสารกฎหมาย และคู่มือ ที่แสดงบนเว็บไซต์ประชาสัมพันธ์ (P-04, P-05)",
+  description: "เพิ่ม แก้ไข ลบ ข่าวประชาสัมพันธ์ เอกสารกฎหมาย และคู่มือ ที่แสดงบนเว็บไซต์ประชาสัมพันธ์",
   actions: {
     add: "เพิ่มเนื้อหา",
-    previewSite: "ดูตัวอย่างบนเว็บ",
+    previewSite: "ดูบนเว็บไซต์",
   },
   tabs: { news: "ข่าวประชาสัมพันธ์", laws: "กฎหมายและประกาศ", manuals: "คู่มือ" },
   filters: {
@@ -23,7 +23,8 @@ export const contentAdminText = {
     { title: "จัดการ", key: "actions", align: "center", sortable: false },
   ],
   attachments: (n) => `ไฟล์แนบ ${n} ไฟล์`,
-  preview: "ดูตัวอย่างบนเว็บ",
+  // aria-label / tooltip ของปุ่มไอคอนในตาราง
+  preview: (title) => `ดู “${title}” บนเว็บไซต์`,
   edit: "แก้ไข",
   remove: "ลบ",
   noData: "ไม่พบเนื้อหาที่ตรงกับเงื่อนไข",

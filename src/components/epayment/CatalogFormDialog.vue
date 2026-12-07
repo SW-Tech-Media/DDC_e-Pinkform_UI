@@ -8,11 +8,13 @@ import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import DateField from "@/components/DateField.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 import { bankAccounts, catalogTypes, catalogUnits, centralIssuer, epaymentTomorrow, regionalIssuers } from "@/mocks/epayment.js";
 import { useEpaymentStore } from "@/stores/epayment.js";
 import { formatDate, formatDateTime } from "@/utils/format.js";
+import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   mode: { type: String, default: "create" },
@@ -153,7 +155,7 @@ const submit = async () => {
       <AlertBox v-if="locked" tone="info" icon="fas fa-lock" :title="f.lockedTitle" class="mb-5">
         {{ f.lockedBody }}
         <template v-if="canNewRate" #aside>
-          <v-btn color="primary" size="small" prepend-icon="fas fa-plus" class="flex-shrink-0" @click="emit('new-rate', catalog)">{{ f.newRate }}</v-btn>
+          <v-btn color="primary" :height="size['control-sm']" prepend-icon="fas fa-plus" class="flex-shrink-0" @click="emit('new-rate', catalog)">{{ f.newRate }}</v-btn>
         </template>
       </AlertBox>
 
@@ -278,7 +280,7 @@ const submit = async () => {
       <AlertBox v-if="errors.overlap" tone="danger" class="mt-4" role="alert">{{ errors.overlap }}</AlertBox>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ readonly ? common.actions.close : common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ readonly ? common.actions.close : common.actions.cancel }}</SecondaryButton>
       <v-btn v-if="!readonly" color="primary" prepend-icon="fas fa-check" @click="submit">{{ f.save }}</v-btn>
     </template>
   </AppDialog>

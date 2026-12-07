@@ -1,5 +1,6 @@
 <script setup>
 // B-12 · ใบเสร็จรับเงิน (TOR 4.4.4 (2)(3)) — ยังไม่มีใน Figma ใช้สไตล์ D13 (ผู้ใช้ฝ่ายการเงิน: ประภาพร)
+// ส่งออก CSV = ทุกแถวที่ตรงตัวกรอง · ใบเสร็จรายฉบับ = พิมพ์ / บันทึก PDF จาก ReceiptPreview (printElement) — ทั้งสองบันทึก Audit Log
 import { computed, reactive, ref } from "vue";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -20,10 +21,10 @@ import { common } from "@/content/common.js";
 import { banks, paymentDayOf, payments } from "@/mocks/payments.js";
 import { receiptSigners, receiptStatuses, receipts, receiptToday } from "@/mocks/receipts.js";
 import { formatDate, formatMoney, formatMonthYear, formatNumber, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
-import { useSessionStore } from "@/stores/session.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp, printElement } from "@/utils/download.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("prapaporn");
 
 // ----- การ์ดสรุป: นับจากรายการใบเสร็จ และเทียบยอดกับการรับชำระวันเดียวกัน -----
 const sum = (list) => list.reduce((a, r) => a + r.amount, 0);
@@ -85,9 +86,44 @@ const openView = (receipt) => Object.assign(view, { open: true, receipt });
 
 const snack = reactive({ show: false, text: "" });
 const notify = (text) => Object.assign(snack, { show: true, text });
-const download = () => {
-  view.open = false;
-  notify(t.preview.downloaded(view.receipt.receiptNo));
+const audit = useAuditStore();
+
+// ---------- ส่งออก CSV: คอลัมน์ตามตาราง (ไม่รวม View PDF) + เลขประจำตัวผู้เสียภาษี และสถานะใบเสร็จ ----------
+const csvColumns = [
+  ...t.headers
+    .filter((h) => h.key !== "actions")
+    .flatMap((h) => {
+      const col = { title: h.title.replace(/\n/g, " "), key: h.key };
+      if (h.key === "company") return [col, { title: t.csv.taxId, key: "taxId" }];
+      if (h.key === "receiptNo") return [col, { title: t.csv.status, key: "status" }];
+      return [col];
+    }),
+];
+const csvValue = (r, key) => {
+  if (key === "issuedAt") return formatDate(r.issuedAt);
+  if (key === "status") return receiptStatuses[r.status].label;
+  if (key === "signer") return receiptSigners[r.signer].name;
+  if (key === "amount") return r.amount.toFixed(2);
+  return r[key] ?? "";
+};
+const exportCsv = () => {
+  const name = t.csv.file(fileStamp());
+  const list = filtered.value;
+  downloadCsv(
+    name,
+    csvColumns.map((c) => c.title),
+    list.map((r) => csvColumns.map((c) => csvValue(r, c.key)))
+  );
+  audit.record("receipts", "export", name);
+  notify(t.actions.exported(list.length));
+};
+
+// ---------- พิมพ์ / บันทึก PDF ใบเสร็จ (เฉพาะใบที่ลงนามแล้ว) — หน้าต่างพิมพ์แจ้งผลเอง จึงไม่มี toast ----------
+const previewRef = ref(null);
+const printReceipt = () => {
+  const title = t.preview.file(view.receipt.receiptNo);
+  printElement(previewRef.value, { title });
+  audit.record("receipts", "download", `${title}.pdf`);
 };
 </script>
 
@@ -95,8 +131,8 @@ const download = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-download" :disabled="!filtered.length" @click="notify(t.actions.exported)">
-          {{ t.actions.export }}
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!filtered.length" @click="exportCsv">
+          {{ common.actions.exportCsv }}
         </SecondaryButton>
       </template>
     </PageHeader>
@@ -107,6 +143,7 @@ const download = () => {
       </v-col>
     </v-row>
 
+    <!-- md ขึ้นไป: แถวแรก 4 ช่อง × 3 · แถวสอง 2 + 2 + 2 + 3 = 9 คอลัมน์ เหลือที่ให้ปุ่มค้นหา / ล้าง จบแถวเดียวกัน (1280 – 1920) -->
     <FilterCard class="rc-filters" @search="search" @reset="reset">
       <v-col cols="12" sm="6" md="3">
         <FieldLabel :label="t.filters.taxId" for="rc-tax" />
@@ -124,8 +161,8 @@ const download = () => {
         <FieldLabel :label="t.filters.requestNo" for="rc-req" />
         <v-text-field id="rc-req" v-model="draft.requestNo" :placeholder="t.filters.numberPlaceholder" hide-details />
       </v-col>
-      <v-col cols="12" sm="6" md="3">
-        <FieldLabel :label="t.filters.ref1" for="rc-ref1" />
+      <v-col cols="12" sm="6" md="2">
+        <FieldLabel :label="t.filters.ref1" :title="t.filters.ref1" for="rc-ref1" />
         <v-text-field id="rc-ref1" v-model="draft.ref1" :placeholder="t.filters.numberPlaceholder" hide-details />
       </v-col>
       <v-col cols="6" sm="3" md="2">
@@ -203,17 +240,11 @@ const download = () => {
       </AlertBox>
       <AlertBox v-else-if="view.receipt.status === 'pending'" tone="warning" class="mb-5">{{ t.preview.pendingSign }}</AlertBox>
       <AlertBox v-else tone="neutral" class="mb-5">{{ t.preview.cancelled }}</AlertBox>
-      <ReceiptPreview :receipt="view.receipt" />
+      <ReceiptPreview ref="previewRef" :receipt="view.receipt" />
       <template #actions>
-        <v-btn variant="outlined" color="secondary" :height="size['control-md']" @click="view.open = false">{{ common.actions.close }}</v-btn>
-        <v-btn
-          color="primary"
-          prepend-icon="fas fa-file-pdf"
-          :height="size['control-md']"
-          :disabled="view.receipt.status !== 'signed'"
-          @click="download"
-        >
-          {{ t.preview.download }}
+        <SecondaryButton @click="view.open = false">{{ common.actions.close }}</SecondaryButton>
+        <v-btn color="primary" prepend-icon="fas fa-print" :disabled="view.receipt.status !== 'signed'" @click="printReceipt">
+          {{ common.actions.printPdf }}
         </v-btn>
       </template>
     </AppDialog>

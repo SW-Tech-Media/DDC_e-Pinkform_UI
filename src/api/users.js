@@ -16,7 +16,7 @@ export class UsersApiError extends Error {
   }
 }
 
-const HTTP = import.meta.env.VITE_API_MODE === "http";
+import { MOCK } from "@/utils/api-mode.js";
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 // ---------- โหมด http (endpoint ที่เสนอ) ----------
@@ -77,4 +77,4 @@ const httpApi = {
   resendVerification: (username) => http("POST", `/users/${encodeURIComponent(username)}/email-verification`),
 };
 
-export const usersApi = HTTP ? httpApi : mock;
+export const usersApi = MOCK ? mock : httpApi;

@@ -4,6 +4,7 @@ import { ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import SegmentedControl from "@/components/SegmentedControl.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { surveysAdminText } from "@/content/surveys-admin.js";
 import { common } from "@/content/common.js";
 import { questionTypes, surveyAspects } from "@/mocks/surveys-admin.js";
@@ -55,18 +56,18 @@ const submit = async () => {
         <v-col cols="12">
           <FieldLabel :label="t.preview" />
           <div class="preview bg-bg-surface-muted rounded-lg pa-4">
-            <v-rating v-if="form.type === 'rating'" :length="5" :model-value="0" readonly density="compact" color="icon-muted" active-color="warning" empty-icon="far fa-star" full-icon="fas fa-star" />
+            <v-rating v-if="form.type === 'rating'" :length="5" :model-value="0" readonly color="icon-muted" active-color="warning" empty-icon="far fa-star" full-icon="fas fa-star" />
             <span v-else class="pf-type-body-sm text-text-tertiary">{{ t.textPreview }}</span>
           </div>
         </v-col>
         <v-col cols="12" class="d-flex flex-wrap ga-6">
-          <v-switch v-model="form.required" :label="t.required" color="success" inset hide-details density="compact" />
-          <v-switch v-model="form.active" :label="t.active" color="success" inset hide-details density="compact" />
+          <v-switch v-model="form.required" :label="t.required" color="success" inset hide-details />
+          <v-switch v-model="form.active" :label="t.active" color="success" inset hide-details />
         </v-col>
       </v-row>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-check" @click="submit">{{ t.save }}</v-btn>
     </template>
   </AppDialog>

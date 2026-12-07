@@ -95,7 +95,6 @@ const msg = (typeKey, o) => {
     note: o.note ?? "",
     direction,
     route: o.route,
-    routeLabel: `${o.step ? `${o.step}. ` : ""}${type.code ?? type.label} · ${o.route}`,
     requestRef: o.requestRef,
     reference: o.reference,
     signature,
@@ -260,12 +259,3 @@ function registerMessages(r) {
 export const messages = [...requests.flatMap(requestMessages), ...[...thnswRequests, ...thnswDecided].flatMap(registerMessages)]
   .filter((m) => m.at <= ebxmlNow)
   .sort((a, b) => b.at.localeCompare(a.at));
-
-// ข้อมูล CPA (Collaboration Protocol Agreement) สำหรับ Dialog ตั้งค่า CPA (TOR 4.6.1 (1))
-// ข้อความใน B-17 ใช้ NSW_DDC_CPA_v2 ทั้งหมด (ผ่าน NSW ตาม Flow 3 / 10) — CPA ของธนาคาร / e-Licensing คงไว้สำหรับกรณีเชื่อมตรง รอยืนยัน Q-10
-export const cpas = [
-  { id: "NSW_DDC_CPA_v2", partner: "THNSW", endpoint: "https://gw.nsw.example/ebms", retries: 5, interval: 60, signature: true, encryption: true },
-  { id: "DDC_BANK014_CPA_v2", partner: "BANK-014", endpoint: "https://ebms.bank-b.example/inbound", retries: 5, interval: 60, signature: true, encryption: true },
-  { id: "DDC_BANK006_CPA_v2", partner: "BANK-006", endpoint: "https://ebms.bank-a.example/inbound", retries: 5, interval: 60, signature: true, encryption: true },
-  { id: "DDC_ELIC_CPA_v1", partner: "E-LICENSING", endpoint: "https://elicensing.example/ebms", retries: 3, interval: 120, signature: true, encryption: false },
-];

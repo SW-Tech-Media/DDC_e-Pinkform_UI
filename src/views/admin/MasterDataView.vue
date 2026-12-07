@@ -19,12 +19,10 @@ import MasterDataFormDialog from "@/components/master-data/MasterDataFormDialog.
 import OrgProfileCard from "@/components/master-data/OrgProfileCard.vue";
 import { masterText as t } from "@/content/master-data.js";
 import { ddcOrganization, masterRows } from "@/mocks/master-data.js";
-import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 
 const route = useRoute();
 const session = useSessionStore();
-session.signInAs("thanakorn");
 const { lgAndUp } = useDisplay();
 
 // ---------- ข้อมูล (แก้ไขได้ระหว่างใช้งาน Prototype) ----------
@@ -138,10 +136,7 @@ const remove = () => {
               <div class="d-flex align-center ga-3 min-w-0">
                 <v-icon :icon="dataset.icon" color="icon-brand" size="small" />
                 <div class="min-w-0">
-                  <h2 class="pf-type-h4 text-text-primary">
-                    {{ dataset.label }}
-                    <span class="pf-type-body-sm text-text-tertiary">{{ t.torNo(dataset.no) }}</span>
-                  </h2>
+                  <h2 class="pf-type-h4 text-text-primary">{{ dataset.label }}</h2>
                   <p class="pf-type-caption text-text-tertiary">{{ dataset.description }} · {{ t.count(rows.length) }}</p>
                 </div>
               </div>
@@ -151,7 +146,6 @@ const remove = () => {
               <v-btn
                 color="primary"
                 prepend-icon="fas fa-plus"
-                :height="size['control-md']"
                 :disabled="!canAddRemove"
                 @click="openEditor()"
               >

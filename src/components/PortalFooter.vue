@@ -1,5 +1,5 @@
 <script setup>
-// Footer ฝั่ง Portal (Figma: Web/Footer) — มีตัวนับผู้เข้าชม (TOR 4.1.13)
+// Footer ฝั่ง Portal (Figma: Web/Footer) — มีตัวนับผู้เข้าชม (TOR 4.1.13) · ช่องทางติดต่อเป็นลิงก์ tel: / mailto:
 import AppBrand from "./AppBrand.vue";
 import { portalText } from "@/content/navigation.js";
 import { common } from "@/content/common.js";
@@ -29,8 +29,9 @@ const f = portalText.footer;
         </v-col>
         <v-col cols="12" md="3">
           <h3 class="pf-type-label-md text-text-on-inverse mb-3">{{ f.contact.title }}</h3>
-          <p v-for="line in f.contact.lines" :key="line" class="pf-type-body-sm text-text-on-inverse-muted mb-2">
-            {{ line }}
+          <p v-for="line in f.contact.lines" :key="line.text" class="pf-type-body-sm text-text-on-inverse-muted mb-2 footer-contact">
+            <a v-if="line.href" :href="line.href" class="text-text-on-inverse-muted">{{ line.text }}</a>
+            <template v-else>{{ line.text }}</template>
           </p>
         </v-col>
       </v-row>
@@ -50,6 +51,10 @@ const f = portalText.footer;
 </template>
 
 <style scoped>
+/* อีเมลยาวไม่ล้นจอแคบ */
+.footer-contact {
+  overflow-wrap: anywhere;
+}
 .footer-bar {
   border-top: var(--pf-stroke-default) solid rgb(var(--v-theme-border-inverse));
 }

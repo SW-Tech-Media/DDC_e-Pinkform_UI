@@ -4,13 +4,12 @@
 export const reportsText = {
   breadcrumb: [{ title: "รายงาน" }, { title: "รายงานสรุป" }],
   title: "รายงานสรุป",
-  description: "เลือกประเภทรายงานและช่วงวันที่ ดูตัวอย่าง แล้วส่งออกเป็น Excel หรือ CSV · บันทึกรายงานที่ใช้บ่อยไว้เรียกดูภายหลังได้",
+  description: "เลือกประเภทรายงานและช่วงวันที่ แสดงผล แล้วส่งออกเป็นไฟล์ CSV · บันทึกรายงานที่ใช้บ่อยไว้เรียกดูภายหลังได้",
   actions: {
-    excel: "ส่งออก Excel",
-    csv: "ส่งออก CSV",
     save: "บันทึกรายงานนี้",
-    excelDone: (file) => `ส่งออก ${file}.xlsx แล้ว (จำลอง)`,
-    csvDone: (file) => `ดาวน์โหลด ${file}.csv แล้ว`,
+    // ชื่อไฟล์ (ไม่มีนามสกุล) — from / to = fileStamp() → "รายงานค่าชำระบริการ_2569-10-01_ถึง_2569-10-26"
+    file: (label, from, to) => `${label}_${from}_ถึง_${to}`,
+    csvDone: (file) => `ส่งออก ${file} แล้ว`,
   },
 
   settings: {
@@ -51,7 +50,7 @@ export const reportsText = {
     tableTitle: "ตารางข้อมูล",
     total: "รวม",
     emptyTitle: "ไม่มีข้อมูลในช่วงวันที่ที่เลือก",
-    emptyDescription: "ลองเลือกช่วงวันที่อื่น (ข้อมูลจำลองมีถึงวันที่ 26 ต.ค. 2569)",
+    emptyDescription: "ลองเลือกช่วงวันที่อื่น",
   },
 
   // ประเภทรายงาน — chart = { labelKey (ไม่ระบุ = แกนวันที่ รวมรายเดือนเมื่อเกิน 31 วัน), series: [{ key, name }] } · null = ไม่มีกราฟ
@@ -62,7 +61,6 @@ export const reportsText = {
       icon: "far fa-building",
       tone: "teal",
       description: "จำนวนคำขอ ใบรับรองฯ และค่าบริการ แยกรายผู้ประกอบการ",
-      file: "operators",
       headers: [
         { title: "เลขผู้เสียภาษี", key: "taxId", format: "text" },
         { title: "ชื่อผู้ประกอบการ", key: "name", format: "text" },
@@ -80,7 +78,6 @@ export const reportsText = {
       icon: "far fa-credit-card",
       tone: "green",
       description: "คำสั่งชำระเงิน (Bill Payment) และยอดรับชำระรายวัน",
-      file: "service-fees",
       headers: [
         { title: "วันที่", key: "date", format: "date" },
         { title: "คำสั่งชำระ", key: "bills", format: "number", align: "end" },
@@ -98,7 +95,6 @@ export const reportsText = {
       icon: "fas fa-file-invoice-dollar",
       tone: "blue",
       description: "จำนวนใบเสร็จที่ออก ลงนามดิจิทัล และยกเลิก รายวัน",
-      file: "receipts",
       headers: [
         { title: "วันที่", key: "date", format: "date" },
         { title: "ออกใบเสร็จ", key: "issued", format: "number", align: "end" },
@@ -115,7 +111,6 @@ export const reportsText = {
       icon: "fas fa-earth-asia",
       tone: "pink",
       description: "จำนวนใบรับรองฯ และรายการสินค้า แยกตามประเทศปลายทาง",
-      file: "certificates-by-country",
       headers: [
         { title: "ประเทศผู้รับสินค้า", key: "country", format: "text" },
         { title: "ใบรับรองฯ", key: "count", format: "number", align: "end" },
@@ -131,7 +126,6 @@ export const reportsText = {
       icon: "fas fa-scale-balanced",
       tone: "amber",
       description: "เทียบยอดระบบกับยอดที่ธนาคารแจ้ง แยกตามธนาคาร",
-      file: "daily-reconciliation",
       headers: [
         { title: "ธนาคาร", key: "bank", format: "text" },
         { title: "รายการ", key: "count", format: "number", align: "end" },

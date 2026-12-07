@@ -48,12 +48,3 @@ export const prototypeText = {
   proposed: "เสนอเพิ่มตาม TOR",
   hint: "สาธิต:",
 };
-
-// หน้าที่ยังไม่มีดีไซน์ใน Figma
-export const pendingText = {
-  icon: "fas fa-pen-ruler",
-  tone: "neutral",
-  title: (name) => name,
-  description: "หน้านี้ยังไม่มีดีไซน์ใน Figma จะจัดทำหลังจากได้ดีไซน์",
-  back: "กลับหน้ารวมหน้าจอ",
-};

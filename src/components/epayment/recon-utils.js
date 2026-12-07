@@ -5,6 +5,10 @@
 // ชั่วคราวจนกว่าจะมี API: ระบบจริง backend เป็นผู้ตรวจไฟล์ คำนวณ checksum และเทียบรายการ (BR-EP-01, BR-EP-10)
 import { epaymentText } from "@/content/epayment.js";
 import { defaultCatalogCode, paidOn, reconItem } from "@/mocks/epayment.js";
+import { downloadText } from "@/utils/download.js";
+
+// ใช้ตัวช่วยดาวน์โหลดกลาง (utils/download.js) — re-export ไว้ให้ component ในโฟลเดอร์นี้ import ที่เดียว
+export { downloadText };
 
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
 export const ALLOWED_EXTENSIONS = [".csv", ".txt"];
@@ -69,6 +73,7 @@ export function reconcile(details, payments, bankCode, date) {
       catalogCode: d.catalogCode || defaultCatalogCode,
       bankRef: d.bankRef,
       channel: d.channel,
+      paidAt: d.paidAt,
       systemAmount: null,
       systemStatus: other?.status ?? null,
       bankAmount: d.amount,
@@ -84,17 +89,46 @@ export function reconcile(details, payments, bankCode, date) {
   return [...items, ...missing];
 }
 
-// ไฟล์ตัวอย่างสำหรับสาธิต — สร้างจากรายการชำระแล้วในระบบ (ผลการเทียบ = ตรงกันทั้งหมด)
-export function buildSampleFile(payments, bankCode, date, billerId) {
-  const system = paidOn(payments, bankCode, date);
-  const total = system.reduce((a, p) => a + p.amount, 0).toFixed(2);
+// เขียนไฟล์ตามโครง H / D / T ข้างบน — details = [{ paidAt, bankRef, ref1, ref2, catalogCode, amount, channel }]
+// headerCount ใช้เมื่อต้องคงจำนวนรายการใน Header ตามไฟล์เดิม (ไฟล์ผิดรูปแบบ "จำนวนไม่ตรง")
+const writeReconFile = (billerId, date, details, headerCount = details.length) => {
+  const total = details.reduce((a, d) => a + d.amount, 0).toFixed(2);
   const lines = [
-    ["H", billerId, date.replaceAll("-", ""), system.length, total],
-    ...system.map((p, i) => ["D", i + 1, p.paidAt.slice(0, 19), `BK${bankCode}${p.id.slice(3)}`, p.ref1, p.ref2, defaultCatalogCode, p.amount.toFixed(2), "mobile"]),
-    ["T", system.length, total],
+    ["H", billerId, date.replaceAll("-", ""), headerCount, total],
+    ...details.map((d, i) => ["D", i + 1, (d.paidAt ?? "").slice(0, 19), d.bankRef, d.ref1, d.ref2, d.catalogCode || defaultCatalogCode, d.amount.toFixed(2), d.channel || "mobile"]),
+    ["T", details.length, total],
   ];
   return lines.map((l) => l.join(",")).join("\r\n");
+};
+
+// รูปแบบไฟล์ (Template) ของรอบที่เลือก — สร้างจากรายการ "ชำระแล้ว" ในระบบ ใช้ทดสอบอัปโหลดได้ทันที (ผลการเทียบ = ตรงกันทั้งหมด)
+export function buildSampleFile(payments, bankCode, date, billerId) {
+  const details = paidOn(payments, bankCode, date).map((p) => ({
+    paidAt: p.paidAt,
+    bankRef: `BK${bankCode}${p.id.slice(3)}`,
+    ref1: p.ref1,
+    ref2: p.ref2,
+    catalogCode: defaultCatalogCode,
+    amount: p.amount,
+    channel: "mobile",
+  }));
+  return writeReconFile(billerId, date, details);
 }
+
+// เนื้อไฟล์ต้นฉบับของรอบ (ดาวน์โหลดจาก dialog ไฟล์รอบ)
+// ไฟล์ที่อัปโหลดด้วยมือในรอบนี้ใช้เนื้อไฟล์ที่ผู้ใช้อัปโหลด (file.content) · ไฟล์อื่นสร้างจากรายการที่ธนาคารส่งมาในรอบนั้น (bankAmount ไม่ใช่ null)
+// ชั่วคราวจนกว่าจะมี API: backend ส่งไฟล์ที่เก็บไว้จริง (GET ไฟล์กระทบยอดตาม id)
+export function buildRoundFile(file, billerId) {
+  if (file.content) return file.content;
+  const details = file.items
+    .filter((i) => i.bankAmount !== null)
+    .map((i) => ({ ...i, amount: i.bankAmount }));
+  return writeReconFile(billerId, file.date, details, file.invalidReason?.header ?? details.length);
+}
+
+// mime ตามนามสกุล — .csv ส่ง text/csv ส่วน .txt ใช้ค่าเริ่มต้นของ downloadText
+export const downloadReconFile = (name, text) =>
+  extensionOf(name) === ".csv" ? downloadText(name, text, "text/csv;charset=utf-8") : downloadText(name, text);
 
 // SHA-256 ของเนื้อไฟล์ (hex) — ใช้ตรวจไฟล์ซ้ำ (BR-EP-10)
 export async function sha256Hex(text) {
@@ -107,14 +141,4 @@ export async function sha256Hex(text) {
   let h = 0;
   bytes.forEach((b) => (h = (h * 31 + b) >>> 0));
   return h.toString(16).padStart(8, "0").repeat(8);
-}
-
-export function downloadText(filename, text) {
-  const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = Object.assign(document.createElement("a"), { href: url, download: filename });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

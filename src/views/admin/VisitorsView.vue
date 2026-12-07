@@ -12,12 +12,12 @@ import AlertBox from "@/components/AlertBox.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import DeviceShare from "@/components/visitors/DeviceShare.vue";
 import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { visitorsText as t } from "@/content/visitors.js";
 import { dailyVisits, deviceShare, monthlyVisits, topPages, visitorTotals, visitorsNow } from "@/mocks/visitors.js";
 import { formatDate, formatDateTime, formatNumber, formatShortThaiDate } from "@/utils/format.js";
-import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("thanakorn");
 
 const sum = (list) => list.reduce((a, b) => a + b, 0);
 const dayIso = (i) => `${dailyVisits.month}-${String(i + 1).padStart(2, "0")}`;
@@ -88,15 +88,19 @@ const devices = deviceShare.map((d) => ({
   visits: Math.round((monthTotal * d.share) / 100),
 }));
 
-// ---------- ส่งออก CSV (ตามมุมมองกราฟ) ----------
+// ---------- ส่งออก CSV (ตามมุมมองกราฟ) และบันทึกการส่งออกลง Audit Log ----------
+const audit = useAuditStore();
 const snack = reactive({ show: false, text: "" });
 const exportCsv = () => {
   const rows =
     mode.value === "daily"
       ? dailyVisits.visits.map((v, i) => [formatDate(dayIso(i)), v, dailyVisits.unique[i]])
       : monthlyVisits.months.map((m, i) => [formatShortThaiDate(`${m}-01`).split(" ").slice(1).join(" "), monthlyVisits.visits[i], monthlyVisits.unique[i]]);
-  downloadCsv(t.csvFile(mode.value), t.csvHeaders(mode.value), rows);
-  Object.assign(snack, { show: true, text: t.exported });
+  const modeLabel = t.chart.modes.find((m) => m.value === mode.value).label;
+  const file = t.csvFile(modeLabel, fileStamp());
+  downloadCsv(file, t.csvHeaders(mode.value), rows);
+  audit.record("visitors", "export", file);
+  Object.assign(snack, { show: true, text: t.exported(modeLabel, rows.length) });
 };
 </script>
 

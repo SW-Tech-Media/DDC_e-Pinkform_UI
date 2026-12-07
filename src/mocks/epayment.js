@@ -154,7 +154,7 @@ const cat = (id, type, code, nameTh, nameEn, issuer, rate, unit, from, to, extra
   from,
   to,
   accountNo: "067-6-01458-2",
-  reference: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2570 (ตัวอย่าง)",
+  reference: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2570",
   enabled: true,
   used: false,
   updatedBy: "ประภาพร มั่นคง",
@@ -175,7 +175,7 @@ export const catalogs = [
   }),
   cat(4, "central", "6802101", "ค่าธรรมเนียมใบรับรองฯ (Pinkform) – ส่วนกลาง (ปีงบประมาณ 2568)", "Pinkform certificate fee – Central (FY2025)", centralIssuer, 300, "perRequest", "2025-10-01", "2026-09-30", {
     used: true,
-    reference: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2568 (ตัวอย่าง)",
+    reference: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2568",
     updatedAt: "2025-09-22T10:15:00+07:00",
   }),
   cat(5, "sickFee", "7002103", "ค่าป่วยการเจ้าหน้าที่ (อัตราใหม่)", "Officer service allowance (new rate)", "", 250, "perVisit", "2027-01-01", null, {
@@ -214,9 +214,9 @@ const sftp = (bankCode, slug, data = {}) => ({
   username: "ddc_pinkforms",
   authMethod: "key",
   passwordSetAt: null,
-  keyFingerprint: "SHA256:Qm3…k9E",
+  keyFingerprint: "SHA256:vntGp34i/jbIqw4CucSvY5n+eYcHdBfxl4KWTm6asag",
   keySetAt: "2026-09-12T10:20:00+07:00",
-  hostKeyFingerprint: "SHA256:7hT…Xa2",
+  hostKeyFingerprint: "SHA256:pmr0tq/6OlBH9aAPKQQQmk+eLFT2HiLk8o7nlecq+nE",
   filePattern: "DDCPF_{BANK}_{YYYYMMDD}.csv",
   fileFormat: "csv",
   encoding: "utf8",
@@ -231,13 +231,16 @@ const sftp = (bankCode, slug, data = {}) => ({
 
 export const sftpSettings = [
   sftp("006", "a"),
-  sftp("014", "b", { keyFingerprint: "SHA256:b8N…w2C", hostKeyFingerprint: "SHA256:Lk4…9pR" }),
+  sftp("014", "b", {
+    keyFingerprint: "SHA256:uGiluAZ4IqAHgsNkPQ+H4ch/sf5WCLOTgLjIyjUQUag",
+    hostKeyFingerprint: "SHA256:THIrxqciIo6qu41/lE2GbxubJqBpZVZW2yLAhMSqJDk",
+  }),
   sftp("002", "c", {
     authMethod: "password",
     passwordSetAt: "2026-09-12T10:20:00+07:00",
     keyFingerprint: "",
     keySetAt: null,
-    hostKeyFingerprint: "SHA256:Zx1…m0T",
+    hostKeyFingerprint: "SHA256:mRZ00QLwTfvarX1odamwR5QAohJ8oty6EHK2xQeabOQ",
   }),
 ];
 
@@ -267,6 +270,8 @@ export const reconItem = (p, bankAmount, result, extra = {}) => ({
   catalogCode: defaultCatalogCode,
   bankRef: bankAmount === null ? "" : bankRefOf(p),
   channel: channelOf(p),
+  // วันเวลาชำระตามที่ธนาคารแจ้งในไฟล์ (ใช้สร้างไฟล์ต้นฉบับของรอบ — recon-utils buildRoundFile) · รายการที่ระบบบันทึกว่าไม่สำเร็จใช้เวลาที่แจ้งผล
+  paidAt: p.paidAt ?? p.failedAt ?? "",
   systemAmount: p.status === "paid" ? p.amount : null,
   systemStatus: p.status,
   bankAmount,
@@ -443,9 +448,9 @@ export const editHistory = [
     { field: "อัตรา (บาท)", before: "200.00", after: "250.00" },
     { field: "วันที่มีผล", before: null, after: "01/01/2570" },
     { field: "วันที่สิ้นสุดของ 6902103", before: "ไม่กำหนด", after: "31/12/2569" },
-  ], "ปรับอัตราค่าป่วยการตามประกาศกรมฯ ปี 2570 (ตัวอย่าง)"),
+  ], "ปรับอัตราค่าป่วยการตามประกาศกรมฯ ปี 2570"),
   hist("2026-10-20T16:42:00+07:00", P, "catalog", "update", "6902101 · ค่าธรรมเนียมใบรับรองฯ – ส่วนกลาง", [
-    { field: "เอกสารอ้างอิง", before: "–", after: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2570 (ตัวอย่าง)" },
+    { field: "เอกสารอ้างอิง", before: "–", after: "ประกาศกรมควบคุมโรค เรื่อง อัตราค่าธรรมเนียม ปีงบประมาณ 2570" },
   ], "เพิ่มเลขประกาศอ้างอิงตามที่ฝ่ายกฎหมายแจ้ง"),
   hist("2026-10-12T15:10:00+07:00", "ธนกร ศรีสุข", "rules", "update", "กติกาและการแจ้งเตือน", [
     { field: "แจ้งเตือนรายการไม่ตรงค้างเกิน (วันทำการ)", before: "5", after: "3" },

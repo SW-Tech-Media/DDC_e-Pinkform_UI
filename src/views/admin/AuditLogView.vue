@@ -16,15 +16,13 @@ import EmptyState from "@/components/EmptyState.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import AuditDetailDialog from "@/components/audit-log/AuditDetailDialog.vue";
 import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { auditText as t } from "@/content/audit-log.js";
 import { auditRetention } from "@/mocks/audit-log.js";
 import { staff } from "@/mocks/users.js";
 import { formatDate, formatDateTime, formatDateTimeSec, formatTime } from "@/utils/format.js";
-import { todayIso } from "@/utils/clock.js";
-import { useSessionStore } from "@/stores/session.js";
 import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("thanakorn");
 const audit = useAuditStore();
 const auditLogs = computed(() => audit.all);
 // ผู้ใช้ของ Log — บัญชีที่ไม่อยู่ในรายชื่อตัวอย่าง (staff) ใช้ชื่อที่บันทึกไว้ใน actor
@@ -66,17 +64,19 @@ const rows = computed(() => {
 const detail = reactive({ open: false, entry: null });
 const view = (entry) => Object.assign(detail, { open: true, entry });
 
-// ---------- ส่งออก CSV (ตามผลการค้นหา — 1 แถวต่อ 1 ฟิลด์ที่แก้ไข) ----------
+// ---------- ส่งออก CSV (ตามผลการค้นหา — 1 แถวต่อ 1 ฟิลด์ที่แก้ไข) และบันทึกการส่งออกลง Audit Log ----------
 const snack = reactive({ show: false, text: "" });
 const exportCsv = () => {
-  const lines = rows.value.flatMap((l) => {
+  const lines = rows.value.flatMap((l, i) => {
     const u = userOf(l);
-    const base = [l.id, formatDateTimeSec(l.at), u.name, u.username, l.ip, l.host, l.device, t.menus[l.menu], t.actions[l.action].label, l.target];
+    const base = [i + 1, l.id, formatDateTimeSec(l.at), u.name, u.username, l.ip, l.host, l.device, t.menus[l.menu], t.actions[l.action].label, l.target];
     return l.changes.length ? l.changes.map((c) => [...base, c.field, c.before ?? "", c.after ?? ""]) : [[...base, "", "", ""]];
   });
-  const stamp = todayIso();
-  downloadCsv(t.csvFile(stamp), t.csv.headers, lines);
-  Object.assign(snack, { show: true, text: t.exported(rows.value.length) });
+  const n = rows.value.length;
+  const file = t.csvFile(fileStamp());
+  downloadCsv(file, t.csv.headers, lines);
+  audit.record("auditLog", "export", file);
+  Object.assign(snack, { show: true, text: t.exported(n, lines.length) });
 };
 </script>
 
@@ -184,7 +184,7 @@ const exportCsv = () => {
   cursor: pointer;
 }
 .audit-table__target {
-  min-width: calc(var(--pf-size-control-lg) * 5);
+  min-width: calc(var(--pf-space-120) * 2);
 }
 .audit-table__empty :deep(h1) {
   font-size: var(--pf-type-h4-size);

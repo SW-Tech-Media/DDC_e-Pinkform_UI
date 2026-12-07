@@ -35,7 +35,6 @@ const { smAndDown } = useDisplay();
             <div class="d-flex flex-wrap ga-3 mt-6">
               <v-btn
                 color="accent"
-                :size="smAndDown ? 'large' : 'default'"
                 :block="smAndDown"
                 :append-icon="smAndDown ? undefined : 'fas fa-chevron-right'"
                 :to="t.hero.primary.to"

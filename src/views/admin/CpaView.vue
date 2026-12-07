@@ -1,6 +1,8 @@
 <script setup>
 // B-23 · ตั้งค่า CPA / การเชื่อมต่อ ebMS (เสนอเพิ่ม — ยังไม่มีใน Figma) — TOR 4.6.1 (1), 8.6
-import { computed, reactive, ref } from "vue";
+// query: ?id=<CPA ID> = เปิดจากหน้า B-17 "ตั้งค่า CPA" → กรองตาราง และเปิด XML ของ CPA นั้น
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import KpiCard from "@/components/KpiCard.vue";
@@ -14,22 +16,29 @@ import TableIconButton from "@/components/TableIconButton.vue";
 import CodeViewer from "@/components/CodeViewer.vue";
 import CpaFormDialog from "@/components/cpa/CpaFormDialog.vue";
 import ConnectionTestDialog from "@/components/cpa/ConnectionTestDialog.vue";
+import CpaImportDialog from "@/components/cpa/CpaImportDialog.vue";
+import { importChanges, importError, importPatch, importedVersion, linesToText } from "@/components/cpa/cpa-utils.js";
+import { formatValue } from "@/components/cpa/cpa-format.js";
 import { buildCpaXml, cpaText as t } from "@/content/cpa.js";
 import { common } from "@/content/common.js";
 import { cpaList, cpaStatuses, ownPartyId } from "@/mocks/cpa.js";
 import { formatDateTime, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { addDaysIso, todayIso } from "@/utils/clock.js";
+import { downloadXml } from "@/utils/download.js";
 import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const session = useSessionStore();
-session.signInAs("thanakorn");
+const audit = useAuditStore();
+const route = useRoute();
 
 // lastTest = ผลการทดสอบอัตโนมัติรอบล่าสุด
 const list = ref(
   cpaList.map((c) => ({ ...c, lastTest: c.testResult, actions: [...c.actions], history: c.history.map((h) => ({ ...h })) }))
 );
-const snack = reactive({ show: false, text: "" });
-const notify = (text) => Object.assign(snack, { show: true, text });
+// ok = false → แจ้งไม่สำเร็จ (ไอคอนเตือน)
+const snack = reactive({ show: false, text: "", ok: true });
+const notify = (text, ok = true) => Object.assign(snack, { show: true, text, ok });
 
 const kpis = computed(() => [
   { key: "total", icon: "fas fa-handshake", tone: "teal", label: t.kpis.total, value: list.value.length },
@@ -86,19 +95,85 @@ const testAll = () => {
 // ---------- XML / ประวัติ ----------
 const xml = reactive({ open: false, cpa: null });
 const openXml = (c) => Object.assign(xml, { open: true, cpa: c });
+const xmlText = (c) => linesToText(buildCpaXml(c, ownPartyId));
 const copyXml = async () => {
-  const text = buildCpaXml(xml.cpa, ownPartyId)
-    .map((l) => `${"  ".repeat(l.indent ?? 0)}${l.text}`)
-    .join("\n");
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(xmlText(xml.cpa));
+    notify(t.xmlDialog.copied);
   } catch {
-    /* Prototype — ไม่มีสิทธิ์ clipboard ก็แจ้งผลเหมือนเดิม */
+    notify(common.feedback.copyFailed, false);
   }
-  notify(t.xmlDialog.copied);
+};
+const downloadCpaXml = () => {
+  const file = t.xmlDialog.file(xml.cpa.id, xml.cpa.version);
+  downloadXml(file, xmlText(xml.cpa));
+  audit.record("cpa", "download", file);
+  notify(common.feedback.downloaded(file));
 };
 const history = reactive({ open: false, cpa: null });
 const openHistory = (c) => Object.assign(history, { open: true, cpa: c });
+
+// ---------- นำเข้า CPA (XML) — E21 · เฉพาะผู้มีสิทธิ์แก้ไขเมนู CPA (backend เป็นผู้ตรวจจริง) ----------
+// มี CPA ID นี้แล้ว = เพิ่มเวอร์ชันใหม่ + ประวัติ · ยังไม่มี = เพิ่มรายการใหม่ · ทั้งสองกรณีตั้งสถานะ "ทดสอบ" ให้ทดสอบการเชื่อมต่อก่อนเปิดใช้
+// ชั่วคราวจนกว่าจะมี API: backend ตรวจไฟล์และบันทึก CPA / ประวัติ / Audit Log
+const canEdit = computed(() => session.can("cpa", "edit"));
+const importOpen = ref(false);
+const importCpa = ({ data, fileName }) => {
+  const note = t.importDialog.historyNote(fileName);
+  const entry = (version) => ({ version, at: nowThaiIso(), by: session.user.name, note });
+  const target = list.value.find((c) => c.id === data.cpaId);
+  // ตรวจซ้ำก่อนบันทึก (dialog ตรวจแล้ว) — backend ต้องตรวจไฟล์กับ Schema และกฎเดียวกันอีกครั้ง
+  if (importError(data, !target)) return;
+  const fromFile = importPatch(data);
+  // Audit: ค่าเดิม → ค่าใหม่ ของทุกฟิลด์ที่เปลี่ยน (รวมเวอร์ชัน)
+  const auditChanges = (version) => [
+    { field: t.form.version, before: target?.version ?? null, after: version },
+    ...importChanges(target, data).map((c) => ({ field: t.form[c.key], before: target ? formatValue(c.before) : null, after: formatValue(c.after) })),
+  ];
+  if (target) {
+    const version = importedVersion(target, data.version);
+    const changes = auditChanges(version);
+    Object.assign(target, fromFile, { version, status: "testing", lastTest: null, testResult: "success" });
+    target.history.unshift(entry(version));
+    audit.record("cpa", "update", `${target.id} · ${fileName}`, changes);
+  } else {
+    const version = data.version || "1.0"; // parseCpaXml คืน version เฉพาะรูปแบบที่ถูกต้อง
+    list.value.push({
+      id: data.cpaId,
+      partner: data.partyName || data.partyId,
+      service: "–",
+      actions: [],
+      endpoint: "–",
+      certificate: "–",
+      retries: 5,
+      interval: 60,
+      timeout: 30,
+      signature: true,
+      encryption: true,
+      validTo: addDaysIso(todayIso(), 365),
+      ...fromFile,
+      version,
+      status: "testing",
+      lastTest: null,
+      testResult: "success",
+      history: [entry(version)],
+    });
+    audit.record("cpa", "create", `${data.cpaId} · ${fileName}`, auditChanges(version));
+  }
+  filters.q = data.cpaId;
+  filters.status = null;
+  notify(t.importDialog.done(fileName, data.cpaId));
+};
+
+// ---------- เปิดจากหน้า B-17 (?id=) ----------
+onMounted(() => {
+  const id = typeof route.query.id === "string" ? route.query.id : "";
+  if (!id) return;
+  const c = list.value.find((x) => x.id === id);
+  if (!c) return notify(t.notFound(id), false);
+  filters.q = id;
+  openXml(c);
+});
 </script>
 
 <template>
@@ -107,7 +182,7 @@ const openHistory = (c) => Object.assign(history, { open: true, cpa: c });
       <template #actions>
         <SecondaryButton icon="fas fa-tower-broadcast" :to="{ name: 'admin-ebxml' }">{{ t.actions.monitor }}</SecondaryButton>
         <SecondaryButton icon="fas fa-plug-circle-check" @click="testAll">{{ t.actions.testAll }}</SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-file-import" :height="size['control-lg']" @click="notify(t.actions.imported)">
+        <v-btn v-if="canEdit" color="primary" prepend-icon="fas fa-file-import" @click="importOpen = true">
           {{ t.actions.import }}
         </v-btn>
       </template>
@@ -200,6 +275,7 @@ const openHistory = (c) => Object.assign(history, { open: true, cpa: c });
 
     <CpaFormDialog v-model="editor.open" :cpa="editor.cpa" @save="save" />
     <ConnectionTestDialog v-model="tester.open" :cpa="tester.cpa" @result="setResult" />
+    <CpaImportDialog v-model="importOpen" :cpas="list" :own-party-id="ownPartyId" @import="importCpa" />
 
     <AppDialog
       v-model="xml.open"
@@ -211,8 +287,9 @@ const openHistory = (c) => Object.assign(history, { open: true, cpa: c });
         <CodeViewer v-if="xml.cpa" :lines="buildCpaXml(xml.cpa, ownPartyId)" />
       </div>
       <template #actions>
-        <SecondaryButton icon="far fa-copy" height="control-md" @click="copyXml">{{ t.xmlDialog.copy }}</SecondaryButton>
-        <v-btn color="primary" :height="size['control-md']" @click="xml.open = false">{{ common.actions.close }}</v-btn>
+        <SecondaryButton icon="far fa-copy" @click="copyXml">{{ t.xmlDialog.copy }}</SecondaryButton>
+        <SecondaryButton icon="fas fa-file-code" @click="downloadCpaXml">{{ common.actions.downloadXml }}</SecondaryButton>
+        <v-btn color="primary" @click="xml.open = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 
@@ -232,12 +309,17 @@ const openHistory = (c) => Object.assign(history, { open: true, cpa: c });
         </AppDataTable>
       </v-card>
       <template #actions>
-        <v-btn color="primary" :height="size['control-md']" @click="history.open = false">{{ common.actions.close }}</v-btn>
+        <v-btn color="primary" @click="history.open = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 
     <v-snackbar v-model="snack.show" color="bg-bg-inverse" location="bottom right" :timeout="3000">
-      <v-icon icon="fas fa-circle-check" color="text-text-on-inverse-accent" size="small" class="me-2" />
+      <v-icon
+        :icon="snack.ok ? 'fas fa-circle-check' : 'fas fa-circle-exclamation'"
+        color="text-text-on-inverse-accent"
+        size="small"
+        class="me-2"
+      />
       {{ snack.text }}
     </v-snackbar>
   </AdminLayout>

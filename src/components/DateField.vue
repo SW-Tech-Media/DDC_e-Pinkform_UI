@@ -1,5 +1,6 @@
 <script setup>
 // ช่องเลือกวันที่ (แสดงรูปแบบ วว/ดด/ปปปป พ.ศ.) — ค่าเป็น ISO "2026-10-26" หรือ [เริ่ม, สิ้นสุด] เมื่อ range
+// ขนาด / ข้อความใต้ช่องตามค่า default ของระบบ (หลังบ้าน 40 px · hideDetails "auto" · ใน FilterCard ไม่แสดงข้อความใต้ช่อง) — ส่ง hide-details / rules ผ่าน attrs ได้
 // คีย์บอร์ด: Enter / Space / ↓ เปิดปฏิทิน (focus ไปที่วันที่เลือกไว้) · Enter หรือ Space เลือกวัน · Esc ปิด · ปิดแล้ว focus กลับช่องวันที่
 import { computed, nextTick, ref } from "vue";
 import { formatDate } from "@/utils/format.js";
@@ -93,7 +94,6 @@ const onPickerKeydown = (e) => {
         :clearable="clearable"
         prepend-inner-icon="far fa-calendar"
         readonly
-        hide-details
         @click:clear="model = null"
         @keydown="onFieldKeydown"
       />

@@ -154,8 +154,9 @@ export const useEpaymentStore = defineStore("epayment", {
 
     // ---------- แท็บ 3 · ไฟล์กระทบยอด ----------
     // result = ผลจาก recon-utils: { ok, error, header, details, items } · system = รายการชำระแล้วของวัน / ธนาคารนั้น
+    // content = เนื้อไฟล์ที่อัปโหลด เก็บไว้ให้ดาวน์โหลดไฟล์ต้นฉบับของรอบได้ (ชั่วคราวจนกว่าจะมี API — backend เก็บไฟล์เอง)
     // คืน null เมื่อรอบนั้นยืนยันกระทบยอดแล้ว (แทนที่ไฟล์ไม่ได้ — BR-EP-04)
-    applyUpload({ bankCode, date, fileName, sizeBytes, checksum, reason, result, system }) {
+    applyUpload({ bankCode, date, fileName, sizeBytes, checksum, reason, result, system, content = "" }) {
       let file = this.fileById(`${bankCode}-${date}`);
       if (file?.status === "confirmed") return null;
       if (!file) {
@@ -173,6 +174,7 @@ export const useEpaymentStore = defineStore("epayment", {
       const f = t.reconcile.upload.fields;
       Object.assign(file, {
         fileName,
+        content,
         source: "manual",
         fileCount: result.ok ? result.details.length : result.header?.count ?? null,
         fileAmount: result.ok ? result.details.reduce((a, d) => a + d.amount, 0) : null,
@@ -253,8 +255,8 @@ export const useEpaymentStore = defineStore("epayment", {
     logFetch() {
       this.log("reconcile", "fetch", t.reconcile.historyTarget.fetch);
     },
-    logExport(n) {
-      this.log("reconcile", "export", t.reconcile.historyTarget.export(n));
+    logExport(fileName, n) {
+      this.log("reconcile", "export", t.reconcile.historyTarget.export(fileName, n));
     },
     logDownload(file) {
       this.log("reconcile", "download", t.reconcile.historyTarget.upload(file.fileName, bankName(file.bankCode)));

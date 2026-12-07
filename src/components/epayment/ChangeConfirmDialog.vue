@@ -5,6 +5,7 @@ import { ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 
@@ -83,7 +84,7 @@ const submit = async () => {
       </p>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn :color="danger ? 'error' : 'primary'" prepend-icon="fas fa-check" @click="submit">{{ confirmText }}</v-btn>
     </template>
   </AppDialog>

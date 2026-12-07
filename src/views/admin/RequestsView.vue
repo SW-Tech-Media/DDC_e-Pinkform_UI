@@ -1,7 +1,8 @@
 <script setup>
 // D09 · Admin / Requests – Pending List (B-05) และ D18 · No Results (Empty state ของหน้าเดียวกัน)
 // รองรับ query สำหรับลิงก์ / ทดสอบ: ?ref= &taxId= &company= &invoice= &cert= &from=YYYY-MM-DD &to= &tab= &sort=<value ใน requestsText.sort.options>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+// ช่องค้นหาบน Topbar ส่ง ?tab=all&ref=<q> หรือ ?tab=all&company=<q> มาได้ทั้งตอนเปิดหน้าและตอนอยู่หน้านี้แล้ว (ดู watch route.query)
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -15,12 +16,15 @@ import RequestTable from "@/components/requests/RequestTable.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import { requestsText as t } from "@/content/requests.js";
 import { common } from "@/content/common.js";
-import { requestDetails, requests } from "@/mocks/requests.js";
+import { autoCheck, requestDetails, requestStatuses, requests } from "@/mocks/requests.js";
 import { operators } from "@/mocks/operators.js";
 import { useReviewStore } from "@/stores/review.js";
 import { useSessionStore } from "@/stores/session.js";
-import { formatDate } from "@/utils/format.js";
+import { formatDate, formatDateTime } from "@/utils/format.js";
 import { nowMs } from "@/utils/clock.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -40,13 +44,15 @@ const fromQuery = (q) => {
   return f;
 };
 
+const tabFromQuery = (q) => (t.tabs.some((x) => x.value === q.tab) ? q.tab : "pending");
 const form = reactive(fromQuery(route.query));
 const applied = ref({ ...form, range: [...form.range] });
-const tab = ref(t.tabs.some((x) => x.value === route.query.tab) ? route.query.tab : "pending");
+const tab = ref(tabFromQuery(route.query));
 const tabDef = computed(() => t.tabs.find((x) => x.value === tab.value));
-const sort = ref(t.sort.options.some((o) => o.value === route.query.sort) ? route.query.sort : tabDef.value.sort);
+const sortFromQuery = (q) => (t.sort.options.some((o) => o.value === q.sort) ? q.sort : tabDef.value.sort);
+const sort = ref(sortFromQuery(route.query));
 
-const toast = ref(false);
+const exported = ref({ show: false, text: "" });
 
 // กลับมาจากหน้าพิจารณาหลังบันทึกผล (?decided=<Reference No.>) — แจ้งผล และเปิดคำขอเพื่อยกเลิกการอนุมัติได้
 const decided = ref(null);
@@ -125,15 +131,45 @@ const tabs = computed(() =>
 );
 
 // เรียง: สถานะที่ต้องดำเนินการของแท็บ (pin) ก่อน แล้วตามเวลาที่เลือก — เวลามีหลายรูปแบบ (+07:00 / Z) จึงเทียบเป็น ms
-const rows = computed(() => {
+const ordered = computed(() => {
   const { key, dir } = t.sort.options.find((o) => o.value === sort.value);
   const pin = tabDef.value.pin ?? [];
   const pinned = (r) => (pin.includes(r.status) ? 0 : 1);
   return matched.value
     .filter((r) => inTab(r, tab.value))
-    .sort((a, b) => pinned(a) - pinned(b) || dir * (Date.parse(a[key]) - Date.parse(b[key])))
-    .map((r) => (key === "statusAt" && r.status !== "pending" ? r : { ...r, statusAt: null }));
+    .sort((a, b) => pinned(a) - pinned(b) || dir * (Date.parse(a[key]) - Date.parse(b[key])));
 });
+// ตารางแสดงเวลาอัปเดตเฉพาะเมื่อเรียงตามเวลาอัปเดต
+const rows = computed(() => {
+  const { key } = t.sort.options.find((o) => o.value === sort.value);
+  return ordered.value.map((r) => (key === "statusAt" && r.status !== "pending" ? r : { ...r, statusAt: null }));
+});
+
+// ส่งออก CSV ตามแท็บ ตัวกรอง และลำดับปัจจุบัน (ทุกแถว ไม่ใช่เฉพาะหน้าที่แสดง)
+// ชั่วคราวจนกว่าจะมี API: backend สร้างไฟล์และบันทึก Audit เอง (TOR 4.1.15)
+const exportCsv = () => {
+  const h = t.export.headers;
+  const file = `${t.export.file}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    [h.ref, h.submittedAt, h.invoice, h.company, h.taxId, h.brand, h.country, h.items, h.autoCheck, h.status, h.statusAt],
+    ordered.value.map((r) => [
+      r.ref,
+      formatDateTime(r.submittedAt),
+      r.invoice,
+      r.company,
+      r.taxId,
+      r.brand,
+      r.country,
+      r.items,
+      (r.flagged ? autoCheck.flagged(r.flagged) : autoCheck.passed).label.replace(/\u00a0/g, " "),
+      requestStatuses[r.status].label,
+      formatDateTime(r.statusAt),
+    ])
+  );
+  useAuditStore().record("requests", "export", file);
+  exported.value = { show: true, text: t.export.done(ordered.value.length) };
+};
 
 // คำขอรอพิจารณาที่ยื่นก่อนสุด (ต้องพิจารณาเป็นลำดับแรก)
 const oldestRef = computed(
@@ -151,15 +187,21 @@ const emptyDescription = computed(() => {
   return t.empty.description(term, range);
 });
 
-const syncQuery = () => {
+// query ของสถานะปัจจุบัน (ตัวกรองที่ใช้ แท็บ และการเรียง)
+const currentQuery = () => {
   const f = applied.value;
   const query = {};
   TEXT_KEYS.forEach((k) => f[k].trim() && (query[k] = f[k].trim()));
   if (f.range.join() !== DEFAULT_RANGE.join() && f.range[0]) Object.assign(query, { from: f.range[0], to: f.range[1] });
   if (tab.value !== "pending") query.tab = tab.value;
   if (sort.value !== tabDef.value.sort) query.sort = sort.value;
-  router.replace({ query });
+  return query;
 };
+const sameQuery = (a, b) => {
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  return [...keys].every((k) => String(a[k] ?? "") === String(b[k] ?? ""));
+};
+const syncQuery = () => router.replace({ query: currentQuery() });
 
 // เปลี่ยนแท็บ → ใช้การเรียงที่แนะนำของแท็บนั้น
 const changeTab = () => {
@@ -178,14 +220,28 @@ const reset = () => {
 
 const open = (item) => router.push({ name: "admin-request-review", params: { ref: item.ref } });
 if (decided.value) syncQuery();
+
+// ลิงก์ใหม่เข้ามาขณะอยู่หน้านี้ (เช่น ค้นหาจาก Topbar → ?tab=all&company=…) — คอมโพเนนต์ไม่ถูกสร้างใหม่ จึงอ่าน query ซ้ำ
+// query ที่หน้านี้เขียนเอง (syncQuery) ตรงกับสถานะปัจจุบันอยู่แล้ว จึงข้าม
+watch(
+  () => route.query,
+  (q) => {
+    if (route.name !== "admin-requests" || sameQuery(q, currentQuery())) return;
+    const f = fromQuery(q);
+    Object.assign(form, f);
+    applied.value = { ...f, range: [...f.range] };
+    tab.value = tabFromQuery(q);
+    sort.value = sortFromQuery(q);
+  }
+);
 </script>
 
 <template>
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-download" :disabled="!rows.length" @click="toast = true">
-          {{ common.actions.exportExcel }}
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!rows.length" @click="exportCsv">
+          {{ common.actions.exportCsv }}
         </SecondaryButton>
       </template>
     </PageHeader>
@@ -225,7 +281,7 @@ if (decided.value) syncQuery();
           <v-select
             v-model="sort"
             :items="t.sort.options"
-            density="compact"
+            :aria-label="t.sort.label"
             hide-details
             class="requests__sort"
             @update:model-value="syncQuery"
@@ -243,7 +299,7 @@ if (decided.value) syncQuery();
             class="requests__empty"
           >
             <template #actions>
-              <SecondaryButton icon="fas fa-rotate" height="control-md" @click="reset">{{ t.empty.clear }}</SecondaryButton>
+              <SecondaryButton icon="fas fa-rotate" @click="reset">{{ t.empty.clear }}</SecondaryButton>
             </template>
           </EmptyState>
           <EmptyState
@@ -257,7 +313,7 @@ if (decided.value) syncQuery();
       </RequestTable>
     </SectionCard>
 
-    <v-snackbar v-model="toast" location="bottom right">{{ t.exported }}</v-snackbar>
+    <v-snackbar v-model="exported.show" color="bg-bg-inverse" location="bottom right" timeout="3000">{{ exported.text }}</v-snackbar>
     <v-snackbar v-if="decided" v-model="decided.show" color="bg-bg-inverse" location="bottom right" timeout="8000">
       {{ t.decided[decided.type](decided.ref) }}
       <template #actions>

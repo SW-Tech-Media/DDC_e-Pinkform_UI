@@ -5,6 +5,7 @@ import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
 import KeyValueList from "@/components/KeyValueList.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { paymentsText } from "@/content/payments.js";
 import { emailText } from "@/content/notifications.js";
 import { common } from "@/content/common.js";
@@ -103,7 +104,7 @@ const emailItems = computed(() => {
       </AlertBox>
     </template>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.close }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.close }}</SecondaryButton>
     </template>
   </AppDialog>
 </template>

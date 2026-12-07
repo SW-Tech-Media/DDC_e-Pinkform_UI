@@ -24,16 +24,17 @@ import {
   outbreakToday,
 } from "@/mocks/outbreak-areas.js";
 import { formatDate, formatDateTime, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 import { useDisplay } from "vuetify";
 
 // สัดส่วนคอลัมน์ตาม Figma (ฟอร์ม 30% / รายการ 70%) บนจอใหญ่
-const { lgAndUp } = useDisplay();
+const { lgAndUp, mdAndUp } = useDisplay();
 const colStyle = (pct) => (lgAndUp.value ? { flex: `0 0 ${pct}%`, maxWidth: `${pct}%` } : undefined);
 
 const session = useSessionStore();
-session.signInAs("somchai");
 
 // ---------- ข้อมูลหลัก ----------
 const provinceOf = (code) => geography.find((p) => p.code === code);
@@ -57,6 +58,7 @@ const decorate = (a) => {
     freeOn,
     daysLeft,
     isFree: daysLeft <= 0,
+    names: { province: p?.name ?? "", district: d?.name ?? "", subdistrict: s?.name ?? "" },
     areaName: t.area(s?.name, d?.name),
     areaCaption: t.areaCaption(p?.name, a.summary),
   };
@@ -96,6 +98,25 @@ const tabs = computed(() => [
 const visible = computed(() =>
   matched.value.filter((a) => tab.value === "all" || (tab.value === "free") === a.isFree)
 );
+
+// ---------- ส่งออก CSV (ทุกแถวที่ตรงตัวกรองและแท็บ ไม่ใช่เฉพาะหน้าปัจจุบัน) และบันทึกการส่งออกลง Audit Log ----------
+const audit = useAuditStore();
+const statusLabel = (a) => (a.isFree ? t.status.free : t.status.active(a.daysLeft));
+const exportCsv = () => {
+  const rows = visible.value.map((a) => [
+    a.names.subdistrict,
+    a.names.district,
+    a.names.province,
+    formatDate(a.occurredOn),
+    formatDate(a.freeOn),
+    statusLabel(a),
+    a.recorder,
+  ]);
+  const file = t.csv.file(fileStamp());
+  downloadCsv(file, t.csv.headers, rows);
+  audit.record("outbreak", "export", file);
+  notify(t.exported(rows.length));
+};
 
 // ---------- ฟอร์ม ----------
 const blankForm = () => ({ province: null, district: null, subdistrict: null, description: "", occurredOn: null });
@@ -166,7 +187,7 @@ const remove = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton prepend-icon="fas fa-download" @click="notify(t.exported(visible.length))">{{ t.export }}</SecondaryButton>
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!visible.length" @click="exportCsv">{{ t.export }}</SecondaryButton>
       </template>
     </PageHeader>
 
@@ -186,7 +207,7 @@ const remove = () => {
         <v-card class="pf-bordered">
           <v-form class="px-6 pt-6 pb-2" @submit.prevent="search">
             <v-row dense align="end">
-              <v-col cols="12" sm="6" md>
+              <v-col cols="12" sm="6" md="4">
                 <FieldLabel :label="t.filters.province" for="obf-province" />
                 <v-autocomplete
                   id="obf-province"
@@ -196,7 +217,7 @@ const remove = () => {
                   @update:model-value="pickFilterProvince"
                 />
               </v-col>
-              <v-col cols="12" sm="6" md>
+              <v-col cols="12" sm="6" md="4">
                 <FieldLabel :label="t.filters.district" for="obf-district" />
                 <v-autocomplete
                   id="obf-district"
@@ -206,24 +227,19 @@ const remove = () => {
                   @update:model-value="pickFilterDistrict"
                 />
               </v-col>
-              <v-col cols="12" sm="6" md>
+              <v-col cols="12" sm="6" md="4">
                 <FieldLabel :label="t.filters.subdistrict" for="obf-subdistrict" />
                 <v-autocomplete id="obf-subdistrict" v-model="draft.subdistrict" :items="fSubdistricts" hide-details />
               </v-col>
-              <v-col cols="10" sm="5" md>
+              <!-- แถวที่ 2: ช่วงวันที่ (ข้อความยาว ต้องแสดงครบทั้งสองวัน) + ปุ่มค้นหา -->
+              <v-col cols="12" sm="6" md>
                 <FieldLabel :label="t.filters.date" for="obf-date" />
                 <DateField id="obf-date" v-model="draft.range" range clearable />
               </v-col>
-              <v-col cols="2" sm="1" md="auto">
-                <v-btn
-                  type="submit"
-                  color="primary"
-                  icon="fas fa-magnifying-glass"
-                  rounded="lg"
-                  :width="size['control-lg']"
-                  :height="size['control-lg']"
-                  :aria-label="t.filters.search"
-                />
+              <v-col cols="12" md="auto">
+                <v-btn type="submit" color="primary" prepend-icon="fas fa-magnifying-glass" :block="!mdAndUp">
+                  {{ t.filters.search }}
+                </v-btn>
               </v-col>
             </v-row>
           </v-form>

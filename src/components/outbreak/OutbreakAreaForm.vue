@@ -10,7 +10,6 @@ import { outbreakText } from "@/content/outbreak-areas.js";
 import { diseaseFreeDays, geography } from "@/mocks/outbreak-areas.js";
 import { formatDate } from "@/utils/format.js";
 import { addDays } from "./outbreak-utils.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   editing: { type: Boolean, default: false },
@@ -126,7 +125,7 @@ const clear = () => {
         <p class="pf-type-caption text-text-tertiary">{{ recorder }}</p>
         <div class="d-flex ga-3">
           <SecondaryButton class="flex-1-1" @click="clear">{{ editing ? t.cancelEdit : t.clear }}</SecondaryButton>
-          <v-btn type="submit" color="primary" prepend-icon="fas fa-check" class="flex-1-1" :height="size['control-lg']">
+          <v-btn type="submit" color="primary" prepend-icon="fas fa-check" class="flex-1-1">
             {{ editing ? t.update : t.save }}
           </v-btn>
         </div>

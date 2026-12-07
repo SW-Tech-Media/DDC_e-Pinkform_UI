@@ -8,7 +8,6 @@ import FieldLabel from "@/components/FieldLabel.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import { masterText as t } from "@/content/master-data.js";
 import { common } from "@/content/common.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   dataset: { type: Object, required: true },
@@ -54,7 +53,7 @@ const save = async () => {
 </script>
 
 <template>
-  <AppDialog v-model="open" :title="title" :subtitle="t.formSubtitle(dataset.no)">
+  <AppDialog v-model="open" :title="title">
     <v-form ref="formRef" @submit.prevent="save">
       <v-row dense>
         <v-col v-for="f in dataset.fields" :key="f.key" cols="12" :sm="f.full ? 12 : 6">
@@ -108,8 +107,8 @@ const save = async () => {
     </v-form>
     <input ref="fileInput" type="file" accept="image/png" class="d-none" @change="pickFile($event.target.files)" />
     <template #actions>
-      <SecondaryButton height="control-md" @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
-      <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-md']" @click="save">{{ common.actions.save }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
+      <v-btn color="primary" prepend-icon="fas fa-check" @click="save">{{ common.actions.save }}</v-btn>
     </template>
   </AppDialog>
 </template>

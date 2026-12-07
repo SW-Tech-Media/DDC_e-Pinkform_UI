@@ -2,6 +2,7 @@
 // อ้างอิง docs/requirements/epayment-settings.md (US-EP-01 – 06, BR-EP-01 – 13) · TOR 7.8.13, 7.8.34 – 7.8.36, 10.3.1.3, 4.1.15
 // คำที่ใช้ร่วมกับหน้าอื่น: "ทดสอบการเชื่อมต่อ" (B-23), "Test / Production" (B-18), "ยืนยันกระทบยอด" (B-11)
 import { formatNumber } from "@/utils/format.js";
+import { common } from "@/content/common.js";
 
 const MASK = "••••••••";
 
@@ -35,7 +36,7 @@ export const epaymentText = {
     testNotice: "ค่าของระบบทดสอบ (Test) แยกชุดจาก Production ไม่กระทบการรับชำระจริง",
     readOnly: "บัญชีของคุณดูข้อมูลได้อย่างเดียว การเชื่อมต่อธนาคารแก้ไขได้เฉพาะกลุ่มงานเทคโนโลยีสารสนเทศ",
     minActiveTitle: (n) => `มีธนาคารสถานะ "ใช้งาน" ${n} ราย ต่ำกว่าข้อกำหนด`,
-    minActiveBody: "TOR ข้อ 10.3.1.3 กำหนดให้เชื่อมต่อธนาคารอย่างน้อย 2 ราย",
+    minActiveBody: "ระบบต้องเชื่อมต่อธนาคารที่สถานะ \"ใช้งาน\" อย่างน้อย 2 ราย เพื่อให้ผู้ประกอบการมีช่องทางชำระสำรอง",
     kpis: {
       total: { icon: "fas fa-building-columns", tone: "teal", label: "ธนาคารทั้งหมด" },
       active: { icon: "fas fa-circle-check", tone: "green", label: "ใช้งาน" },
@@ -119,7 +120,7 @@ export const epaymentText = {
       message: (bank, env) => `${bank} · ${env}`,
       confirmText: "ยืนยันและบันทึก",
       production: "การเปลี่ยนแปลงนี้มีผลกับระบบใช้งานจริง (Production) ทันที",
-      belowMin: (n) => `หลังบันทึกจะเหลือธนาคารสถานะ "ใช้งาน" ${n} ราย ต่ำกว่าข้อกำหนด TOR ข้อ 10.3.1.3 (อย่างน้อย 2 ราย)`,
+      belowMin: (n) => `หลังบันทึกจะเหลือธนาคารสถานะ "ใช้งาน" ${n} ราย ต่ำกว่าขั้นต่ำที่กำหนด (อย่างน้อย 2 ราย)`,
       pendingOrders: (n) => `ธนาคารนี้มีคำสั่งชำระสถานะ "รอการชำระเงิน" ค้างอยู่ ${formatNumber(n)} รายการ`,
       secretChanged: "มีการเปลี่ยนค่า",
     },
@@ -320,11 +321,12 @@ export const epaymentText = {
     actions: {
       upload: "อัปโหลดไฟล์ด้วยมือ",
       fetch: "ดึงไฟล์ตอนนี้",
-      export: "ส่งออก CSV",
+      export: common.actions.exportCsv,
     },
-    fetched: (n) => `ตรวจ SFTP ${n} ธนาคารแล้ว ยังไม่พบไฟล์ใหม่ (จำลอง)`,
-    exported: (n) => `ส่งออกไฟล์ CSV ${formatNumber(n)} รายการแล้ว`,
-    csvFile: (date) => `epayment-reconcile-${date}.csv`,
+    fetched: (n) => `ตรวจ SFTP ${n} ธนาคารแล้ว ยังไม่พบไฟล์ใหม่`,
+    exported: (n) => common.feedback.exported("ข้อมูลไฟล์กระทบยอด", n),
+    // stamp = fileStamp() → "กระทบยอดการชำระเงิน_2569-10-26.csv"
+    csvFile: (stamp) => `กระทบยอดการชำระเงิน_${stamp}.csv`,
     resultCount: (n) => `พบ ${formatNumber(n)} รอบ`,
     headers: [
       { title: "วันที่รายการ", key: "date", sortable: false },
@@ -336,7 +338,7 @@ export const epaymentText = {
       { title: "ผลต่าง\n(บาท)", key: "diff", align: "end", sortable: false },
       { title: "สถานะไฟล์", key: "status", sortable: false },
       { title: "ผู้ยืนยัน", key: "confirmedBy", sortable: false },
-      { title: "View", key: "view", align: "center", sortable: false },
+      { title: "ดู", key: "view", align: "center", sortable: false },
     ],
     csvHeaders: ["วันที่รายการ", "รหัสธนาคาร", "ธนาคาร", "ชื่อไฟล์", "ที่มา", "เวลารับ", "รายการในไฟล์", "รายการในระบบ", "ยอดไฟล์ (บาท)", "ยอดระบบ (บาท)", "ผลต่าง (บาท)", "สถานะไฟล์", "ผู้ยืนยัน", "เวลายืนยัน"],
     sources: { sftp: "SFTP", manual: "อัปโหลดด้วยมือ" },
@@ -437,7 +439,7 @@ export const epaymentText = {
       manageAria: (ref) => `จัดการรายการ ${ref}`,
       noItems: "ไม่มีรายการในกลุ่มนี้",
       download: "ดาวน์โหลดไฟล์ต้นฉบับ",
-      downloaded: (name) => `ดาวน์โหลด ${name} แล้ว (จำลอง) และบันทึกลง Audit Log`,
+      downloaded: (name) => `ดาวน์โหลด ${name} แล้ว และบันทึกลง Audit Log`,
       confirm: "ยืนยันกระทบยอด",
       confirmBlocked: (n) => `ยืนยันไม่ได้ ยังมี ${n} รายการที่ยังไม่ "แก้ไขแล้ว"`,
       confirmReady: "ทุกรายการตรงหรือแก้ไขแล้ว พร้อมยืนยันกระทบยอด",
@@ -494,8 +496,8 @@ export const epaymentText = {
       reasonPlaceholder: "เช่น ธนาคารแจ้งระบบ SFTP ขัดข้อง ส่งไฟล์ทางอีเมล",
       replace: "แทนที่ไฟล์เดิมของรอบนี้ (ไฟล์เดิมเก็บไว้เป็นเวอร์ชันก่อนหน้า)",
       existing: (status) => `รอบนี้มีไฟล์อยู่แล้ว สถานะ "${status}"`,
-      sample: "ดาวน์โหลดไฟล์ตัวอย่างของรอบนี้",
-      sampleHint: "สำหรับสาธิต Prototype: สร้างไฟล์จากรายการชำระแล้วในระบบ ชื่อไฟล์ตรงรูปแบบ",
+      sample: "ดาวน์โหลดรูปแบบไฟล์ (Template)",
+      sampleHint: "ไฟล์ CSV ตามรูปแบบของธนาคารที่เลือก ชื่อไฟล์และคอลัมน์ตรงกับที่ระบบใช้ตรวจ",
       submit: "อัปโหลดและเทียบรายการ",
       processing: "กำลังตรวจไฟล์และเทียบรายการ",
       errors: {
@@ -523,7 +525,7 @@ export const epaymentText = {
       upload: (name, bank) => `${name} · ${bank}`,
       item: (id, date, bank) => `${id} · รอบ ${date} ${bank}`,
       fetch: "ดึงไฟล์จาก SFTP ทุกธนาคาร",
-      export: (n) => `ส่งออกประวัติไฟล์ ${n} รายการ`,
+      export: (name, n) => `${name} · ${n} รายการ`,
     },
   },
 
@@ -561,7 +563,7 @@ export const epaymentText = {
     hostKey: "Host Key Fingerprint",
     filePattern: "รูปแบบชื่อไฟล์",
     filePatternHint: "ตัวแปรที่ใช้ได้: {BANK} = รหัสธนาคาร, {YYYYMMDD} = วันที่รายการ",
-    fileExample: (name) => `ตัวอย่างชื่อไฟล์ของวันนี้: ${name}`,
+    fileExample: (name) => `ชื่อไฟล์ของวันนี้: ${name}`,
     fileFormat: "รูปแบบไฟล์",
     fileFormats: { csv: "CSV", fixed: "TXT fixed-width" },
     encoding: "Encoding",
@@ -584,7 +586,7 @@ export const epaymentText = {
       host: "กรอก hostname หรือ IP ให้ถูกต้อง",
       port: "Port ต้องเป็นจำนวนเต็ม 1 – 65535",
       path: "โฟลเดอร์ต้องขึ้นต้นด้วย / และห้ามมี ..",
-      hostKey: "Host Key Fingerprint ต้องขึ้นต้นด้วย SHA256:",
+      hostKey: "Host Key Fingerprint ต้องอยู่ในรูปแบบ SHA256: ตามด้วยตัวอักษร Base64 43 ตัว (ค่าจาก ssh-keygen -lf)",
       pattern: "รูปแบบชื่อไฟล์ต้องมีตัวแปร {YYYYMMDD}",
       time: "กรอกเวลาเป็น HH:mm",
       retry: "ลองใหม่ทุก 5 – 120 นาที",

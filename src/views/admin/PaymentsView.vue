@@ -5,7 +5,7 @@
 // ?detail=<เลขที่อ้างอิง> = เปิดรายละเอียดรายการนั้นทันที (ลิงก์จากรายการในไฟล์กระทบยอด B-26)
 // กระทบยอด: ทำที่ B-26 แท็บไฟล์กระทบยอด (แหล่งข้อมูลเดียว — G-24) ปุ่มในหน้านี้เป็นลิงก์ไปหน้านั้น
 // ตัวกรองวันที่เริ่มต้น = ทุกวัน เพื่อให้คำสั่งชำระที่ค้างจากวันก่อนยังเห็นได้ (การ์ดสรุป / รายงานประจำวันยังนับตามวัน)
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -24,13 +24,14 @@ import { paymentsText as t } from "@/content/payments.js";
 import { common } from "@/content/common.js";
 import { banks, paymentDayOf, paymentStatuses, paymentToday } from "@/mocks/payments.js";
 import { receipts } from "@/mocks/receipts.js";
-import { formatDate, formatMoney, formatNumber, formatThaiDate, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { formatDate, formatDateTime, formatMoney, formatNumber, formatThaiDate, formatTime } from "@/utils/format.js";
+import { fileStamp, printElement } from "@/utils/download.js";
+import { nowThaiIso } from "@/utils/clock.js";
 import { useSessionStore } from "@/stores/session.js";
 import { usePaymentsStore } from "@/stores/payments.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const session = useSessionStore();
-session.signInAs("prapaporn");
 const store = usePaymentsStore();
 const route = useRoute();
 const router = useRouter();
@@ -75,8 +76,8 @@ const blank = () => ({ reference: "", ref1: "", company: "", status: null, bank:
 const fromQuery = (q) => {
   const f = blank();
   TEXT_KEYS.forEach((key) => typeof q[key] === "string" && (f[key] = q[key]));
-  if (paymentStatuses[q.status]) f.status = q.status;
-  if (banks[q.bank]) f.bank = q.bank;
+  if (typeof q.status === "string" && Object.hasOwn(paymentStatuses, q.status)) f.status = q.status;
+  if (typeof q.bank === "string" && Object.hasOwn(banks, q.bank)) f.bank = q.bank;
   if (/^\d{4}-\d{2}-\d{2}$/.test(q.date ?? "")) f.date = q.date;
   return f;
 };
@@ -121,9 +122,6 @@ const openDetail = (payment) => Object.assign(detail, { open: true, payment });
 const linked = typeof route.query.detail === "string" ? payments.value.find((p) => p.id === route.query.detail) : null;
 if (linked) openDetail(linked);
 
-const snack = reactive({ show: false, text: "" });
-const notify = (text) => Object.assign(snack, { show: true, text });
-
 const reportOpen = ref(false);
 const reportRows = computed(() => {
   const rows = Object.keys(paymentStatuses).map((status) => {
@@ -133,9 +131,16 @@ const reportRows = computed(() => {
   const total = rows.reduce((a, r) => ({ count: a.count + r.count, sum: a.sum + r.sum }), { count: 0, sum: 0 });
   return [...rows, { key: "total", label: t.report.rows.total, ...total }];
 });
-const downloadReport = () => {
-  reportOpen.value = false;
-  notify(t.report.downloaded);
+// พิมพ์ / บันทึก PDF เฉพาะเนื้อหารายงาน (หัวรายงาน + ยอดแยกสถานะ + ยอดรวม) — ชื่อไฟล์ตามวันที่ของรายงาน
+// หน้าต่างพิมพ์ของเบราว์เซอร์แจ้งผลเอง จึงไม่มี toast · บันทึก Audit Log เป็น "ดาวน์โหลดไฟล์"
+const reportEl = ref(null);
+const printedAt = ref("");
+const printReport = async () => {
+  const title = t.report.file(fileStamp(paymentToday));
+  printedAt.value = formatDateTime(nowThaiIso());
+  await nextTick(); // ให้เวลาพิมพ์แสดงในเนื้อหาก่อนคัดลอกไปพิมพ์
+  printElement(reportEl.value, { title });
+  useAuditStore().record("payments", "download", `${title}.pdf`);
 };
 </script>
 
@@ -146,7 +151,7 @@ const downloadReport = () => {
         <SecondaryButton v-if="canReconcile" prepend-icon="fas fa-arrows-rotate" :to="{ name: 'admin-epayment', query: { tab: 'reconcile' } }">
           {{ t.actions.reconcile }}
         </SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-download" :height="size['control-lg']" @click="reportOpen = true">
+        <v-btn color="primary" prepend-icon="far fa-file-lines" @click="reportOpen = true">
           {{ t.actions.dailyReport }}
         </v-btn>
       </template>
@@ -230,7 +235,13 @@ const downloadReport = () => {
     <PaymentDetailDialog v-model="detail.open" :payment="detail.payment" />
 
     <AppDialog v-model="reportOpen" :title="t.report.title" :subtitle="`${t.report.date} ${formatThaiDate(paymentToday)}`">
-      <div class="d-flex flex-column ga-3">
+      <div ref="reportEl" class="d-flex flex-column ga-3">
+        <!-- หัวรายงานสำหรับฉบับพิมพ์ (บนจอใช้หัวของ dialog) -->
+        <header class="report__print-head mb-2">
+          <div class="pf-type-body-sm text-text-secondary">{{ common.org }} · {{ common.division }}</div>
+          <h2 class="pf-type-h3 text-text-primary">{{ t.report.title }}</h2>
+          <div class="pf-type-body-sm text-text-secondary">{{ t.report.date }} {{ formatThaiDate(paymentToday) }}</div>
+        </header>
         <div
           v-for="r in reportRows"
           :key="r.key"
@@ -244,17 +255,14 @@ const downloadReport = () => {
           </div>
           <span class="pf-type-h4 text-text-primary">{{ formatMoney(r.sum) }}</span>
         </div>
+        <p class="report__print-head pf-type-caption text-text-tertiary">{{ t.report.printedAt(printedAt) }}</p>
       </div>
       <template #actions>
-        <v-btn variant="outlined" color="secondary" @click="reportOpen = false">{{ common.actions.close }}</v-btn>
-        <v-btn color="primary" prepend-icon="fas fa-file-pdf" @click="downloadReport">{{ t.report.download }}</v-btn>
+        <SecondaryButton @click="reportOpen = false">{{ common.actions.close }}</SecondaryButton>
+        <v-btn color="primary" prepend-icon="fas fa-print" @click="printReport">{{ common.actions.printPdf }}</v-btn>
       </template>
     </AppDialog>
 
-    <v-snackbar v-model="snack.show" color="bg-bg-inverse" location="bottom right" :timeout="3000">
-      <v-icon icon="fas fa-circle-check" color="text-text-on-inverse-accent" size="small" class="me-2" />
-      {{ snack.text }}
-    </v-snackbar>
   </AdminLayout>
 </template>
 
@@ -276,6 +284,15 @@ const downloadReport = () => {
 }
 .payments-table :deep(tbody tr) {
   cursor: pointer;
+}
+/* หัวรายงาน / เวลาพิมพ์ แสดงเฉพาะฉบับพิมพ์ (printElement คัดลอกเนื้อหาพร้อม attribute ของ scoped style) */
+.report__print-head {
+  display: none;
+}
+@media print {
+  .report__print-head {
+    display: block;
+  }
 }
 .company {
   display: inline-block;

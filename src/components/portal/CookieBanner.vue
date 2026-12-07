@@ -1,7 +1,10 @@
 <script setup>
 // แถบแจ้งการใช้คุกกี้ (Figma D01 › Cookie Banner) — ลอยติดขอบล่างจอ
 // กด ยอมรับ / ปฏิเสธ แล้วซ่อน (จำไว้ตลอดการเปิดแท็บนี้ · โหลดหน้าใหม่จะแสดงอีกครั้งเพื่อสาธิต)
+// จอ xs: ซ่อนปุ่ม "ตั้งค่าคุกกี้" (ลิงก์นโยบายคุกกี้ในข้อความพาไปหน้าเดียวกัน) แล้วให้ ปฏิเสธ / ยอมรับทั้งหมด กว้างเท่ากันในแถวเดียว
+//   เพราะปุ่ม 48 px ของ Portal 3 ปุ่มไม่พอความกว้าง 390 px และตัดเป็น 2 แถว
 // text: { message, policy, policyTo, settings, reject, accept }
+import { useDisplay } from "vuetify";
 import IconTile from "@/components/IconTile.vue";
 
 defineProps({
@@ -10,6 +13,7 @@ defineProps({
 const emit = defineEmits(["accept", "reject"]);
 
 const visible = useCookieConsent();
+const { xs } = useDisplay();
 
 function choose(kind) {
   visible.value = false;
@@ -40,8 +44,8 @@ export function useCookieConsent() {
                 <router-link :to="text.policyTo" class="text-text-link">{{ text.policy }}</router-link>
               </p>
             </div>
-            <div class="d-flex flex-wrap ga-2 flex-shrink-0">
-              <v-btn variant="outlined" class="cookie-btn text-text-primary" :to="text.policyTo">
+            <div class="d-flex ga-2 flex-shrink-0" :class="{ 'cookie-actions--xs': xs }">
+              <v-btn v-if="!xs" variant="outlined" class="cookie-btn text-text-primary" :to="text.policyTo">
                 {{ text.settings }}
               </v-btn>
               <v-btn variant="outlined" class="cookie-btn text-text-primary" @click="choose('reject')">
@@ -62,6 +66,9 @@ export function useCookieConsent() {
   inset-inline: 0;
   bottom: 0;
   z-index: 1010;
+}
+.cookie-actions--xs > .v-btn {
+  flex: 1 1 0;
 }
 .cookie-btn {
   border-color: rgb(var(--v-theme-border-strong));

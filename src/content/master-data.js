@@ -32,11 +32,10 @@ const codeName = (codeLabel, nameLabel, codeHint, nameHint) => [
 export const masterText = {
   breadcrumb: [{ title: "ข้อมูลหลัก" }, { title: "ข้อมูลหลักอื่น ๆ" }],
   title: "ข้อมูลหลักอื่น ๆ",
-  description: "ข้อมูลอ้างอิงที่ใช้ตรวจสอบคำขอ ออกใบรับรองฯ และใบเสร็จรับเงิน — ดู / แก้ไข / เพิ่ม / ลบ ได้ทุกรายการ (TOR 4.4.8)",
+  description: "ข้อมูลอ้างอิงที่ใช้ตรวจสอบคำขอ ออกใบรับรองฯ และใบเสร็จรับเงิน — ดู / แก้ไข / เพิ่ม / ลบ ได้ทุกรายการ",
   menuTitle: "ชุดข้อมูล",
-  menuCaption: (n) => `${n} รายการตาม TOR 4.4.8`,
+  menuCaption: (n) => `${n} ชุดข้อมูล`,
   pickLabel: "เลือกชุดข้อมูล",
-  torNo: (n) => `(${n})`,
   count: (n) => `${n} รายการ`,
   add: "เพิ่มข้อมูล",
   edit: "แก้ไข",
@@ -54,7 +53,6 @@ export const masterText = {
   selectPlaceholder: "เลือก",
   addTitle: (label) => `เพิ่ม${label}`,
   editTitle: (label) => `แก้ไข${label}`,
-  formSubtitle: (n) => `ข้อมูลหลัก TOR 4.4.8 (${n})`,
   confirmDelete: {
     title: "ยืนยันการลบข้อมูล",
     message: (label, name) => `ต้องการลบ "${name}" ออกจาก${label}หรือไม่ ข้อมูลที่ถูกอ้างอิงในคำขอเดิมจะไม่ได้รับผลกระทบ`,

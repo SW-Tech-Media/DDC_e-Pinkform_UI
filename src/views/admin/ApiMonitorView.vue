@@ -16,11 +16,13 @@ import TableIconButton from "@/components/TableIconButton.vue";
 import CodeViewer from "@/components/CodeViewer.vue";
 import ClientFormDialog from "@/components/api/ClientFormDialog.vue";
 import KeyRevealDialog from "@/components/api/KeyRevealDialog.vue";
+import { buildOpenApiSpec } from "@/components/api/openapi-spec.js";
 import { apiMonitorText as t, buildApiSample, toJsonText } from "@/content/api-monitor.js";
 import { common } from "@/content/common.js";
 import {
   apiClients,
   apiLogs,
+  apiScopes,
   apiStats,
   clientStatuses,
   clientTypes,
@@ -28,14 +30,16 @@ import {
   httpClasses,
   httpMethods,
 } from "@/mocks/api-monitor.js";
-import { formatDate, formatDateTime, formatNumber, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
-import { useSessionStore } from "@/stores/session.js";
+import { formatDate, formatDateTime, formatDateTimeSec, formatNumber, formatTime } from "@/utils/format.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { downloadJson, fileStamp } from "@/utils/download.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("thanakorn");
+const audit = useAuditStore();
 
-const snack = reactive({ show: false, text: "" });
-const notify = (text) => Object.assign(snack, { show: true, text });
+// ok = false → แจ้งไม่สำเร็จ (ไอคอนเตือน) เช่น คัดลอกไม่ได้เพราะเบราว์เซอร์ไม่อนุญาต clipboard
+const snack = reactive({ show: false, text: "", ok: true });
+const notify = (text, ok = true) => Object.assign(snack, { show: true, text, ok });
 
 const kpis = [
   { key: "calls", icon: "fas fa-arrow-right-arrow-left", tone: "teal", label: t.kpis.calls, value: formatNumber(apiStats.calls) },
@@ -71,15 +75,35 @@ const methodTone = { GET: "info", POST: "accent", PUT: "warning" };
 const isSlow = (l) => l.ms >= 1000;
 const rowClass = (l) => (l.status >= 500 ? "pf-row-highlight" : "");
 
+// ---------- ดาวน์โหลด API Specification (OpenAPI 3.0 JSON) / ส่งออก Log (CSV) ----------
+const downloadSpec = () => {
+  downloadJson(t.spec.file, buildOpenApiSpec(apiLogs, apiScopes));
+  audit.record("api", "download", t.spec.file);
+  notify(common.feedback.downloaded(t.actions.specName));
+};
+// ทุกแถวที่ตรงตัวกรอง (ไม่ใช่เฉพาะหน้าที่แสดง)
+const exportLog = () => {
+  const rows = logs.value;
+  if (!rows.length) return;
+  const file = `${t.csv.file}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    t.csv.headers,
+    rows.map((l) => [formatDateTimeSec(l.at), l.method, l.endpoint, l.client, l.status, l.errorCode, l.ms])
+  );
+  audit.record("api", "export", file);
+  notify(t.actions.exported(rows.length));
+};
+
 const sample = reactive({ open: false, log: null, lines: null });
 const openSample = (l) => Object.assign(sample, { open: true, log: l, lines: buildApiSample(l) });
 const copySample = async () => {
   try {
     await navigator.clipboard.writeText(`${toJsonText(sample.lines.request)}\n\n${toJsonText(sample.lines.response)}`);
+    notify(t.sample.copied);
   } catch {
-    /* Prototype — ไม่มีสิทธิ์ clipboard ก็แจ้งผลเหมือนเดิม */
+    notify(common.feedback.copyFailed, false);
   }
-  notify(t.sample.copied);
 };
 
 // ---------- Client ----------
@@ -116,11 +140,11 @@ const revoke = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="far fa-file-lines" @click="notify(t.actions.specOpened)">{{ t.actions.spec }}</SecondaryButton>
-        <SecondaryButton v-if="tab === 'logs'" icon="fas fa-download" @click="notify(t.actions.exported(logs.length))">
+        <SecondaryButton icon="fas fa-file-code" :aria-label="t.actions.specAria" @click="downloadSpec">{{ t.actions.spec }}</SecondaryButton>
+        <SecondaryButton v-if="tab === 'logs'" icon="fas fa-file-csv" :disabled="!logs.length" @click="exportLog">
           {{ t.actions.exportLog }}
         </SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="createOpen = true">
+        <v-btn color="primary" prepend-icon="fas fa-plus" @click="createOpen = true">
           {{ t.actions.addClient }}
         </v-btn>
       </template>
@@ -242,8 +266,8 @@ const revoke = () => {
         </div>
       </div>
       <template #actions>
-        <SecondaryButton icon="far fa-copy" height="control-md" @click="copySample">{{ t.sample.copy }}</SecondaryButton>
-        <v-btn color="primary" :height="size['control-md']" @click="sample.open = false">{{ common.actions.close }}</v-btn>
+        <SecondaryButton icon="far fa-copy" @click="copySample">{{ t.sample.copy }}</SecondaryButton>
+        <v-btn color="primary" @click="sample.open = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 
@@ -260,7 +284,12 @@ const revoke = () => {
     />
 
     <v-snackbar v-model="snack.show" color="bg-bg-inverse" location="bottom right" :timeout="3000">
-      <v-icon icon="fas fa-circle-check" color="text-text-on-inverse-accent" size="small" class="me-2" />
+      <v-icon
+        :icon="snack.ok ? 'fas fa-circle-check' : 'fas fa-circle-exclamation'"
+        color="text-text-on-inverse-accent"
+        size="small"
+        class="me-2"
+      />
       {{ snack.text }}
     </v-snackbar>
   </AdminLayout>

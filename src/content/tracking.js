@@ -1,4 +1,5 @@
 // ข้อความหน้าจอ D12 ติดตามสถานะคำขอ (รายการ + รายละเอียด)
+import { common } from "./common.js";
 
 export const trackingText = {
   breadcrumb: { group: "งานบริการ", title: "ติดตามสถานะคำขอ" },
@@ -21,7 +22,7 @@ export const trackingText = {
 
   list: {
     title: "รายการติดตามสถานะคำขอ",
-    subtitle: "คลิกแถวหรือปุ่ม View เพื่อดูขั้นตอนของคำขอ",
+    subtitle: "คลิกแถวหรือปุ่มดูเพื่อดูขั้นตอนของคำขอ",
     headers: {
       ref: "Reference No.",
       submittedAt: "วันที่ส่งข้อมูล",
@@ -29,11 +30,11 @@ export const trackingText = {
       company: "ชื่อบริษัท",
       bankCode: "รหัสธนาคาร",
       certificate: "เลขที่ใบรับรอง",
-      brand: "Brandname",
+      brand: "ตราสินค้า",
       country: "ประเทศ",
       items: "จำนวน",
       status: "สถานะ",
-      view: "View",
+      view: "ดู",
     },
     empty: "—",
     noResult: { title: "ไม่พบคำขอที่ตรงกับเงื่อนไข", description: "ลองเปลี่ยนคำค้นหา หรือกด ล้าง เพื่อแสดงทั้งหมด" },
@@ -48,7 +49,9 @@ export const trackingText = {
 
   history: {
     title: "ประวัติสถานะ",
-    download: "ดาวน์โหลด",
+    download: "ส่งออก CSV",
+    file: (ref) => `ประวัติสถานะ_${ref}.csv`,
+    exported: (n) => common.feedback.exported("ประวัติสถานะ", n),
     headers: { status: "สถานะ", detail: "รายละเอียด", at: "วันที่และเวลา", by: "ผู้ดำเนินการ" },
   },
 
@@ -69,8 +72,12 @@ export const trackingText = {
     title: "เอกสารที่ออกแล้ว",
     empty: "ยังไม่มีเอกสารที่ออก — ระบบจะออกใบรับรองฯ และใบเสร็จรับเงินหลังได้รับการชำระเงิน",
     download: (title) => `ดาวน์โหลด ${title}`,
+    // ปุ่มรูปแบบไฟล์ของเอกสารแต่ละฉบับ — PDF เปิดหน้าต่างพิมพ์ (ไม่มี toast) · XML ดาวน์โหลดไฟล์
+    formats: { PDF: common.actions.printPdf, XML: common.actions.downloadXml },
+    formatAria: (label, title) => `${label} ${title}`,
+    receiptFile: "ใบเสร็จรับเงิน", // ชื่อไฟล์ PDF = ใบเสร็จรับเงิน_<เลขที่ใบเสร็จ>
   },
 
-  downloaded: (name) => `ดาวน์โหลด ${name} แล้ว (จำลอง)`,
+  downloaded: (name) => common.feedback.downloaded(name),
   snackClose: "ปิด",
 };

@@ -24,7 +24,6 @@ import { useSessionStore } from "@/stores/session.js";
 
 const route = useRoute();
 const session = useSessionStore();
-session.signInAs("somrudee");
 
 const deep = (o) => JSON.parse(JSON.stringify(o));
 const list = ref([...thnswRequests, ...thnswDecided].map(deep));

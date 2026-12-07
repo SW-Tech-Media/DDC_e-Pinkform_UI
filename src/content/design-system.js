@@ -106,6 +106,22 @@ export const designSystemText = {
       { title: "Layout", keys: ["container", "dialog-md", "portal-header", "sidebar", "sidebar-item", "topbar", "desktop-search", "auth-panel"] },
     ],
     motionTitle: "Motion",
+    // ขนาด control (components/README.md หัวข้อ "ขนาด control") — ความสูงมาจากค่า default ของระบบ หน้าไม่ต้องกำหนดเอง
+    controls: {
+      title: "ขนาด control",
+      subtitle: "ความสูงมาจากค่า default ของระบบ (plugins/vuetify.js + main.css) ห้ามใส่ density / :height ให้ช่องกรอกและปุ่มข้อความในหน้า",
+      levels: [
+        { key: "md", title: "มาตรฐานหลังบ้าน · control-md 40", caption: "ช่องกรอก, select, ช่องวันที่, ปุ่มในแถบค้นหา หัวหน้า แถบเครื่องมือ และ dialog สูงเท่ากันและขอบตรงกัน" },
+        { key: "sm", title: "เล็ก · control-sm 32", caption: "ปุ่มไอคอนในตาราง ตัวเลือกใน SegmentedControl และปุ่มลิงก์รองในการ์ดที่แน่น — ห้ามใช้ในแถบค้นหาหรือฟอร์ม" },
+        { key: "lg", title: "หน้าสัมผัส (Portal / Auth) · control-lg 48", caption: "อยู่ใต้ .pf-touch + v-defaults-provider touchDefaults (PortalLayout portal / AuthLayout ใส่ให้แล้ว) เป้าสัมผัส ≥ 44 px บนมือถือ" },
+      ],
+      placeholder: "ระบุคำค้นหา",
+      select: "เลือกสถานะ",
+      search: "ค้นหา",
+      add: "เพิ่มรายการ",
+      link: "บันทึกรายงานนี้",
+      submit: "ส่งแบบสอบถาม",
+    },
     breakpoints: {
       title: "Breakpoint & Grid",
       items: [
@@ -151,12 +167,21 @@ export const designSystemText = {
       primary: "บันทึก",
       accent: "ยืนยันและส่ง",
       outlined: "ยกเลิก",
-      secondary: "ส่งออก Excel",
+      secondary: "ส่งออก CSV",
       text: "ดูทั้งหมด",
       inverse: "เข้าสู่ระบบเจ้าหน้าที่",
       disabled: "ปิดใช้งาน",
       sizes: { "control-sm": "sm · 32", "control-md": "md · 40", "control-lg": "lg · 48" },
     },
+    // ตัวอย่าง FilterCard (จอกว้าง + iframe จอแคบ) และ QrCode
+    filterDemo: {
+      wide: "จอกว้าง",
+      narrow: "จอแคบ (< md)",
+      frameTitle: "FilterCard ที่ความกว้างจอแคบ",
+      keyword: "คำค้นหา",
+      status: "สถานะ",
+    },
+    qrDemo: { value: "design-system-qr", label: "QR code" },
     form: {
       name: "ชื่อผู้ประกอบการ",
       namePlaceholder: "ระบุชื่อบริษัท",
@@ -171,8 +196,8 @@ export const designSystemText = {
         key: "buttons",
         name: "ปุ่ม (v-btn · SecondaryButton)",
         file: "SecondaryButton.vue",
-        description: "ปุ่มหลักสี primary · ปุ่มเน้นสี accent · ปุ่มรองพื้นขาวใช้ SecondaryButton · ความสูงตาม control-sm / md / lg",
-        api: "v-btn: color, variant, prepend-icon, :height=\"size['control-lg']\" · SecondaryButton: icon, height",
+        description: "ปุ่มหลักสี primary · ปุ่มเน้นสี accent · ปุ่มรอง (รวมปุ่มยกเลิก / ปิดใน dialog) ใช้ SecondaryButton · ความสูงตามพื้นที่ (ดูหัวข้อขนาด control)",
+        api: "v-btn: color, variant, prepend-icon · SecondaryButton: icon (height ส่งเฉพาะกรณียกเว้น เช่น control-sm)",
       },
       {
         key: "badge",
@@ -215,6 +240,20 @@ export const designSystemText = {
         file: "StepIndicator.vue",
         description: "ขั้นตอนแนวนอน (Stepper) — แบบปกติ และแบบ compact บรรทัดเดียว",
         api: "steps [{ label, caption? }], current, complete, compact",
+      },
+      {
+        key: "filter",
+        name: "FilterCard",
+        file: "FilterCard.vue",
+        description: "แผงตัวกรองเหนือตาราง ช่องและปุ่มสูง 40 ขอบตรงกัน · จอ < md ช่องเรียงเต็มความกว้าง ปุ่มค้นหา / ล้างกว้างเท่ากันคนละครึ่ง (กรอบขวาแสดงที่ความกว้างจอแคบ)",
+        api: "showReset · emit search, reset · slot default = <v-col> + FieldLabel + ช่องกรอก (ไม่ต้องใส่ hide-details / density)",
+      },
+      {
+        key: "qr",
+        name: "QrCode",
+        file: "auth/QrCode.vue",
+        description: "รูป QR แบบ SVG (หน้าเข้าสู่ระบบด้วย ThaID) สีตัวอักษร text-primary บนพื้น surface กว้างตามกล่องที่วาง · ยังไม่เข้ารหัส QR จริง",
+        api: "value (ข้อความใน QR), label (aria-label)",
       },
       {
         key: "form",

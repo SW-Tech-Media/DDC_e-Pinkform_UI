@@ -11,7 +11,6 @@ import { auditText as t } from "@/content/audit-log.js";
 import { common } from "@/content/common.js";
 import { staff } from "@/mocks/users.js";
 import { formatDate, formatDateTimeSec } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   entry: { type: Object, default: null },
@@ -76,7 +75,7 @@ const show = (v) => (v === null || v === undefined ? t.detail.empty : /^\d{4}-\d
       </section>
     </div>
     <template #actions>
-      <v-btn color="primary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <v-btn color="primary" @click="open = false">{{ common.actions.close }}</v-btn>
     </template>
   </AppDialog>
 </template>

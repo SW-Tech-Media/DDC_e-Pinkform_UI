@@ -1,4 +1,5 @@
 // ข้อความหน้า B-24 · ติดตามการเชื่อมโยง API (เสนอเพิ่ม — TOR 4.6.1 ส่วน API)
+import { formatNumber } from "@/utils/format.js";
 
 export const apiMonitorText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "ติดตามการเชื่อมโยง API" }],
@@ -6,10 +7,51 @@ export const apiMonitorText = {
   description: "Log การเรียก REST (JSON) / SOAP (XML) จาก Partner และจัดการ API Client (API Key / OAuth 2.0)",
   actions: {
     spec: "API Specification",
-    specOpened: "เปิดเอกสาร API Specification / Data Dictionary (จำลอง)",
-    exportLog: "ส่งออก Log",
-    exported: (n) => `ส่งออก Log การเรียก API ${n} รายการแล้ว (จำลอง)`,
+    specAria: "ดาวน์โหลด API Specification (OpenAPI 3.0 · JSON)",
+    specName: "API Specification",
+    exportLog: "ส่งออก Log (CSV)",
+    exported: (n) => `ส่งออก Log การเรียก API ${formatNumber(n)} รายการแล้ว`,
     addClient: "สร้าง API Client",
+  },
+  // ไฟล์ส่งออก Log การเรียก API (E19) — API-CallLog_<พ.ศ.-MM-DD>.csv
+  csv: {
+    file: "API-CallLog",
+    headers: ["วันเวลา", "Method", "Endpoint", "ผู้เรียก (Client)", "สถานะ HTTP", "Error Code", "เวลาตอบ (ms)"],
+  },
+  // เอกสาร API Specification (E18) — OpenAPI 3.0 สร้างจาก Endpoint ใน Log + Scope + วิธียืนยันตัวตน
+  spec: {
+    file: "DDC-ePinkforms_API-Specification_OpenAPI-3.0.json",
+    title: "DDC e-Pinkforms API",
+    description:
+      "API ทางเลือกสำหรับ Partner (NSP ธนาคาร กรมศุลกากร) เชื่อมต่อผ่าน HTTPS (TLS 1.2 ขึ้นไป) ยืนยันตัวตนด้วย API Key หรือ OAuth 2.0 (Client Credentials)",
+    version: "1.0.0",
+    serverUrl: "https://api.ddc-pinkforms.example",
+    apiKeyDescription: "API Key ที่ออกให้ในเมนูติดตามการเชื่อมโยง API ส่งใน Header X-API-Key",
+    oauthDescription: "OAuth 2.0 Client Credentials — ขอ Access Token จาก Token Endpoint ด้วย Client ID / Client Secret",
+    errorDescription: "รูปแบบ Error ของทุก Endpoint",
+    // ชื่อพารามิเตอร์ใน path
+    params: { requestNo: "เลขที่คำขอ (Reference No.)", certificateNo: "เลขที่ใบรับรองฯ", receiptNo: "เลขที่ใบเสร็จรับเงิน" },
+    // คำอธิบายของแต่ละ Endpoint — key = "METHOD path"
+    summaries: {
+      "GET /api/v1/requests/{requestNo}/status": "ตรวจสถานะคำขอใบรับรองฯ",
+      "POST /api/v1/requests": "ยื่นคำขอใบรับรองฯ",
+      "PUT /api/v1/requests/{requestNo}/documents": "แนบ / แทนที่เอกสารประกอบคำขอ",
+      "POST /api/v1/payments/notify": "แจ้งผลการชำระเงินจากธนาคาร",
+      "GET /api/v1/certificates/{certificateNo}": "ดูข้อมูลใบรับรองฯ",
+      "GET /api/v1/receipts/{receiptNo}": "ดูข้อมูลใบเสร็จรับเงิน",
+      "GET /api/v1/outbreak-areas": "รายการพื้นที่โรคระบาด",
+    },
+    // คำอธิบายสถานะ HTTP ที่พบใน Log
+    statuses: {
+      200: "สำเร็จ",
+      201: "สร้างรายการแล้ว",
+      400: "ข้อมูลไม่ถูกต้องตาม Schema",
+      401: "ไม่ได้ยืนยันตัวตน หรือ Key / Token ไม่ถูกต้อง",
+      403: "ไม่มีสิทธิ์ (Scope ไม่พอ)",
+      404: "ไม่พบข้อมูล",
+      500: "ระบบขัดข้อง",
+      503: "ระบบปลายทางไม่ตอบสนอง (Timeout)",
+    },
   },
   kpis: {
     calls: "จำนวนเรียกวันนี้",
@@ -36,7 +78,7 @@ export const apiMonitorText = {
     { title: "Endpoint", key: "endpoint" },
     { title: "ผู้เรียก (Client)", key: "client" },
     { title: "สถานะ HTTP", key: "status" },
-    { title: "Error Code", key: "errorCode" },
+    { title: "รหัสข้อผิดพลาด", key: "errorCode" },
     { title: "เวลาตอบ", key: "ms", align: "end" },
     { title: "จัดการ", key: "actions", align: "center", sortable: false },
   ],
@@ -55,7 +97,7 @@ export const apiMonitorText = {
   clientHeaders: [
     { title: "ชื่อ Client", key: "name" },
     { title: "ประเภท", key: "type" },
-    { title: "Scope", key: "scopes", sortable: false },
+    { title: "ขอบเขตสิทธิ์ (Scope)", key: "scopes", sortable: false },
     { title: "วันหมดอายุ", key: "expiresOn" },
     { title: "ใช้งานล่าสุด", key: "lastUsed" },
     { title: "สถานะ", key: "status" },
@@ -97,7 +139,7 @@ export const apiMonitorText = {
   },
 };
 
-// ตัวอย่าง Request / Response (JSON) สำหรับ CodeViewer — สร้างตาม Endpoint และสถานะ
+// Request / Response (JSON) สำหรับ CodeViewer — สร้างตาม Endpoint และสถานะของ Log แต่ละรายการ
 const jsonLines = (obj, indent = 0) => {
   const lines = [];
   const walk = (key, value, level, last) => {

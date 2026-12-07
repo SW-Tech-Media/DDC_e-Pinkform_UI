@@ -1,6 +1,7 @@
 <script setup>
-// Dialog ดูใบรับรองฯ ที่ออกแล้ว (B-10) — ใช้ review/CertificatePreview (ไม่มีลายน้ำ PREVIEW) + สถานะ e-Licensing + ดาวน์โหลด PDF / XML
-// emit download(type) · resend (เมื่อส่ง e-Licensing ไม่สำเร็จ)
+// Dialog ดูใบรับรองฯ ที่ออกแล้ว (B-10) — ใช้ review/CertificatePreview (ไม่มีลายน้ำ PREVIEW) + สถานะ e-Licensing
+// ปุ่มไฟล์ทำงานในนี้: พิมพ์ / บันทึก PDF (ใบรับรองฯ + ใบแนบไทย + ใบแนบ Eng หน้าละฉบับ) · ดาวน์โหลด XML (certificate-xml.js)
+// emit printed(ชื่อไฟล์ PDF) · downloaded(ชื่อไฟล์ XML) — ให้หน้าแสดง toast / บันทึก Audit · resend (เมื่อส่ง e-Licensing ไม่สำเร็จ)
 import { computed, ref, watch } from "vue";
 import { useDisplay } from "vuetify";
 import AppDialog from "@/components/AppDialog.vue";
@@ -10,15 +11,17 @@ import SegmentedControl from "@/components/SegmentedControl.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import CertificatePreview from "@/components/review/CertificatePreview.vue";
 import { certificatesText } from "@/content/certificates.js";
+import { common } from "@/content/common.js";
 import { certificateDetail, eLicensingStatuses } from "@/mocks/certificates.js";
 import { formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { printElement } from "@/utils/download.js";
+import { certificateFileBase, downloadCertificateXml } from "./certificate-xml.js";
 
 const props = defineProps({
   certificate: { type: Object, default: null },
 });
 const open = defineModel({ type: Boolean, default: false });
-defineEmits(["download", "resend"]);
+const emit = defineEmits(["printed", "downloaded", "resend"]);
 
 const t = certificatesText.preview;
 const { xs } = useDisplay();
@@ -36,6 +39,15 @@ const info = computed(() => {
   ];
 });
 const tone = computed(() => eLicensingStatuses[props.certificate.eLicensing].tone);
+
+// เอกสารสำหรับพิมพ์ (ซ่อนบนจอ) — ครบ 3 ฉบับไม่ว่าจะเลือกดูฉบับใดอยู่
+const printDoc = ref(null);
+const print = () => {
+  const title = certificateFileBase(props.certificate.certNo);
+  printElement(printDoc.value, { title });
+  emit("printed", `${title}.pdf`);
+};
+const downloadXml = () => emit("downloaded", downloadCertificateXml(props.certificate));
 </script>
 
 <template>
@@ -50,7 +62,7 @@ const tone = computed(() => eLicensingStatuses[props.certificate.eLicensing].ton
     <AlertBox :tone="tone" class="mb-5">
       {{ t.eLicensing[certificate.eLicensing] }}
       <template v-if="certificate.eLicensing === 'failed'" #aside>
-        <v-btn color="primary" size="small" prepend-icon="fas fa-paper-plane" @click="$emit('resend')">
+        <v-btn color="primary" prepend-icon="fas fa-paper-plane" @click="emit('resend')">
           {{ t.resend }}
         </v-btn>
       </template>
@@ -58,13 +70,24 @@ const tone = computed(() => eLicensingStatuses[props.certificate.eLicensing].ton
 
     <SegmentedControl v-model="variant" :options="t.variants" :label="t.variantLabel" class="mb-4 variants" />
     <CertificatePreview :detail="detail" :variant="variant" :certificate-no="certificate.certNo" :watermark="false" />
+    <div ref="printDoc" class="pf-print-only">
+      <CertificatePreview
+        v-for="v in t.variants"
+        :key="v.value"
+        :detail="detail"
+        :variant="v.value"
+        :certificate-no="certificate.certNo"
+        :watermark="false"
+        class="print-page"
+      />
+    </div>
 
     <template #actions>
-      <SecondaryButton icon="far fa-file-code" height="control-md" @click="$emit('download', 'XML')">
-        {{ t.downloadXml }}
+      <SecondaryButton icon="fas fa-file-code" @click="downloadXml">
+        {{ common.actions.downloadXml }}
       </SecondaryButton>
-      <v-btn color="primary" prepend-icon="fas fa-file-pdf" :height="size['control-md']" @click="$emit('download', 'PDF')">
-        {{ t.downloadPdf }}
+      <v-btn color="primary" prepend-icon="fas fa-print" @click="print">
+        {{ common.actions.printPdf }}
       </v-btn>
     </template>
   </AppDialog>
@@ -74,5 +97,12 @@ const tone = computed(() => eLicensingStatuses[props.certificate.eLicensing].ton
 .variants {
   max-width: 100%;
   overflow-x: auto;
+}
+/* พิมพ์: ฉบับละหน้า */
+.print-page {
+  break-inside: avoid;
+}
+.print-page + .print-page {
+  break-before: page;
 }
 </style>

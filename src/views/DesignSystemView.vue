@@ -2,6 +2,7 @@
 // คู่มือ Design System (/design-system) — ค่าทั้งหมดอ่านจาก src/design/tokens.js และใช้ Component จริง
 // จึงตรงกับ Prototype เสมอ · คลิกช่องสี / Token เพื่อคัดลอกชื่อ
 import { onBeforeUnmount, onMounted, ref } from "vue";
+import { useRoute } from "vue-router";
 import PortalLayout from "@/layouts/PortalLayout.vue";
 import PageHero from "@/components/PageHero.vue";
 import SectionCard from "@/components/SectionCard.vue";
@@ -24,6 +25,8 @@ import CodeViewer from "@/components/CodeViewer.vue";
 import AppDialog from "@/components/AppDialog.vue";
 import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
+import FilterCard from "@/components/FilterCard.vue";
+import QrCode from "@/components/auth/QrCode.vue";
 import SvgIcon from "@/components/SvgIcon.vue";
 import DocSection from "@/components/design-system/DocSection.vue";
 import ColorSwatch from "@/components/design-system/ColorSwatch.vue";
@@ -32,6 +35,7 @@ import { designSystemText as t } from "@/content/design-system.js";
 import { common } from "@/content/common.js";
 import { colors, font, motion, radius, shadow, size, space } from "@/design/tokens.js";
 import { iconTileTones } from "@/design/tones.js";
+import { touchDefaults } from "@/plugins/vuetify.js";
 import { requestStatuses } from "@/mocks/requests.js";
 import * as demo from "@/mocks/design-system.js";
 import { contrastRatio } from "@/utils/contrast.js";
@@ -69,6 +73,14 @@ const sizeGroups = t.sizes.groups.map((g) => ({
   title: g.title,
   items: g.keys.map((k) => ({ label: `--pf-size-${k}`, value: `${size[k]}px` })),
 }));
+// ?frame=filter = แสดงเฉพาะ FilterCard (ใช้ใน iframe ของตัวอย่าง "จอแคบ" — useDisplay อ่านความกว้างของ iframe จึงได้ layout จอแคบจริง)
+const route = useRoute();
+const frame = route.query.frame === "filter";
+const frameSrc = `${import.meta.env.BASE_URL}design-system?frame=filter`;
+const c = t.sizes.controls;
+const f = t.components.filterDemo;
+const keyword = ref("");
+const status = ref(null);
 const motionItems = Object.entries(motion).map(([k, v]) => ({ label: `--pf-motion-${k}`, value: v }));
 
 // ---------- ไอคอนจาก Figma ----------
@@ -121,7 +133,21 @@ function go(id) {
 </script>
 
 <template>
-  <PortalLayout>
+  <!-- โหมด iframe: FilterCard อย่างเดียว -->
+  <div v-if="frame" class="bg-background pa-4">
+    <FilterCard>
+      <v-col cols="12" md="5">
+        <FieldLabel :label="f.keyword" for="dsf-q" />
+        <v-text-field id="dsf-q" v-model="keyword" :placeholder="c.placeholder" prepend-inner-icon="fas fa-magnifying-glass" />
+      </v-col>
+      <v-col cols="12" md="4">
+        <FieldLabel :label="f.status" for="dsf-s" />
+        <v-select id="dsf-s" v-model="status" :items="demo.demoCountries" :placeholder="c.select" />
+      </v-col>
+    </FilterCard>
+  </div>
+
+  <PortalLayout v-else>
     <PageHero :title="t.title" :description="t.description" :breadcrumb="[{ title: t.home, to: { name: 'home' } }, { title: t.title }]" />
 
     <div class="pf-container px-4 px-md-6 py-10">
@@ -285,6 +311,37 @@ function go(id) {
                 </SectionCard>
               </v-col>
             </v-row>
+
+            <!-- ขนาด control: 40 (หลังบ้าน) / 32 (เล็ก) / 48 (Portal / Auth) — ตัวอย่างไม่ส่ง density / :height ยกเว้นระดับเล็ก -->
+            <SectionCard :title="c.title" :subtitle="c.subtitle">
+              <div class="d-flex flex-column ga-6">
+                <div v-for="lv in c.levels" :key="lv.key">
+                  <p class="pf-type-label-md text-text-primary">{{ lv.title }}</p>
+                  <p class="pf-type-caption text-text-secondary mb-3">{{ lv.caption }}</p>
+                  <div v-if="lv.key === 'md'" class="d-flex flex-wrap align-center ga-2">
+                    <v-text-field :placeholder="c.placeholder" :aria-label="c.placeholder" prepend-inner-icon="fas fa-magnifying-glass" class="control-demo__field" />
+                    <v-select :items="demo.demoCountries" :placeholder="c.select" :aria-label="c.select" class="control-demo__field" />
+                    <v-btn color="primary" prepend-icon="fas fa-magnifying-glass">{{ c.search }}</v-btn>
+                    <SecondaryButton icon="fas fa-file-csv">{{ t.components.buttons.secondary }}</SecondaryButton>
+                  </div>
+                  <div v-else-if="lv.key === 'sm'" class="d-flex flex-wrap align-center ga-3">
+                    <TableIconButton icon="far fa-eye" :label="common.actions.view" tone="icon-brand" />
+                    <TableIconButton icon="far fa-pen-to-square" :label="common.actions.edit" />
+                    <SegmentedControl v-model="segment" :options="demo.demoSegments" class="bg-surface" />
+                    <v-btn variant="text" color="primary" :height="size['control-sm']" prepend-icon="far fa-bookmark">{{ c.link }}</v-btn>
+                  </div>
+                  <div v-else class="pf-touch">
+                    <v-defaults-provider :defaults="touchDefaults">
+                      <div class="d-flex flex-wrap align-center ga-2">
+                        <v-text-field :placeholder="c.placeholder" :aria-label="c.placeholder" class="control-demo__field" />
+                        <v-btn color="primary">{{ c.submit }}</v-btn>
+                        <SecondaryButton>{{ common.actions.cancel }}</SecondaryButton>
+                      </div>
+                    </v-defaults-provider>
+                  </div>
+                </div>
+              </div>
+            </SectionCard>
           </DocSection>
 
           <!-- ไอคอน -->
@@ -314,8 +371,8 @@ function go(id) {
               <div class="d-flex flex-wrap align-center ga-3">
                 <v-btn color="primary" prepend-icon="fas fa-check">{{ t.components.buttons.primary }}</v-btn>
                 <v-btn color="accent" class="pf-brand-shadow">{{ t.components.buttons.accent }}</v-btn>
-                <v-btn variant="outlined" color="secondary">{{ t.components.buttons.outlined }}</v-btn>
-                <SecondaryButton icon="fas fa-file-csv" height="control-md">{{ t.components.buttons.secondary }}</SecondaryButton>
+                <SecondaryButton>{{ t.components.buttons.outlined }}</SecondaryButton>
+                <SecondaryButton icon="fas fa-file-csv">{{ t.components.buttons.secondary }}</SecondaryButton>
                 <v-btn variant="text" color="primary" append-icon="fas fa-arrow-right">{{ t.components.buttons.text }}</v-btn>
                 <v-btn class="bg-bg-inverse text-text-on-inverse" prepend-icon="fas fa-lock">{{ t.components.buttons.inverse }}</v-btn>
                 <v-btn color="primary" disabled>{{ t.components.buttons.disabled }}</v-btn>
@@ -375,6 +432,28 @@ function go(id) {
               <StepIndicator :steps="demo.demoSteps" :current="2" />
               <v-divider color="border-default" class="border-opacity-100 my-6" />
               <StepIndicator :steps="demo.demoLoginSteps" :current="1" compact />
+            </ComponentDemo>
+
+            <ComponentDemo v-bind="demoOf.filter" :props-label="t.propsLabel">
+              <p class="pf-type-label-sm text-text-tertiary mb-2">{{ f.wide }}</p>
+              <FilterCard>
+                <v-col cols="12" md="5">
+                  <FieldLabel :label="f.keyword" for="dsw-q" />
+                  <v-text-field id="dsw-q" v-model="keyword" :placeholder="c.placeholder" prepend-inner-icon="fas fa-magnifying-glass" />
+                </v-col>
+                <v-col cols="12" md="4">
+                  <FieldLabel :label="f.status" for="dsw-s" />
+                  <v-select id="dsw-s" v-model="status" :items="demo.demoCountries" :placeholder="c.select" />
+                </v-col>
+              </FilterCard>
+              <p class="pf-type-label-sm text-text-tertiary mb-2">{{ f.narrow }}</p>
+              <iframe :src="frameSrc" :title="f.frameTitle" class="filter-frame rounded-lg" loading="lazy" />
+            </ComponentDemo>
+
+            <ComponentDemo v-bind="demoOf.qr" :props-label="t.propsLabel">
+              <div class="qr-demo rounded-lg overflow-hidden">
+                <QrCode :value="t.components.qrDemo.value" :label="t.components.qrDemo.label" />
+              </div>
             </ComponentDemo>
 
             <ComponentDemo v-bind="demoOf.form" :props-label="t.propsLabel">
@@ -452,7 +531,7 @@ function go(id) {
               <AppDialog v-model="dialog" :title="demo.demoDialog.title" :subtitle="demo.demoDialog.subtitle">
                 <p class="pf-type-body-md text-text-secondary">{{ t.components.dialogBody }}</p>
                 <template #actions>
-                  <v-btn variant="outlined" color="secondary" @click="dialog = false">{{ common.actions.cancel }}</v-btn>
+                  <SecondaryButton @click="dialog = false">{{ common.actions.cancel }}</SecondaryButton>
                   <v-btn color="primary" @click="dialog = false">{{ common.actions.save }}</v-btn>
                 </template>
               </AppDialog>
@@ -489,6 +568,21 @@ function go(id) {
 </template>
 
 <style scoped>
+.qr-demo {
+  width: var(--pf-space-120);
+}
+.control-demo__field {
+  flex: 0 1 calc(var(--pf-space-120) * 2);
+}
+/* กรอบจอแคบของ FilterCard: กว้าง dialog-md (< md breakpoint) สูงพอให้ 2 ช่อง + แถวปุ่ม */
+.filter-frame {
+  display: block;
+  width: 100%;
+  max-width: var(--pf-size-dialog-md);
+  height: calc(var(--pf-space-120) * 3);
+  border: var(--pf-stroke-default) solid rgb(var(--v-theme-border-default));
+  background: rgb(var(--v-theme-background));
+}
 .badge-wrap-demo {
   width: var(--pf-space-120);
 }

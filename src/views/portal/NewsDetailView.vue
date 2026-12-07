@@ -1,6 +1,6 @@
 <script setup>
 // P-04 · รายละเอียดข่าว (route portal-news-detail · params id) — ยังไม่มีดีไซน์ใน Figma
-// รองรับ id แบบ "N001" และเลขลำดับ "1" · ไม่พบข่าว → EmptyState · ไฟล์แนบจำลองการดาวน์โหลดด้วย snackbar
+// รองรับ id แบบ "N001" และเลขลำดับ "1" · ไม่พบข่าว → EmptyState · ไฟล์แนบดาวน์โหลดจาก public/docs/portal/<ชื่อไฟล์ตาม mock>
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import PortalLayout from "@/layouts/PortalLayout.vue";
@@ -15,6 +15,7 @@ import RelatedNewsItem from "@/components/portal-pages/RelatedNewsItem.vue";
 import { newsDetailText as t, newsText } from "@/content/portal-pages.js";
 import { newsList } from "@/mocks/portal-pages.js";
 import { formatNumber, formatThaiDate } from "@/utils/format.js";
+import { docUrl, downloadStatic } from "@/utils/download.js";
 
 const route = useRoute();
 
@@ -36,6 +37,7 @@ const crumbs = computed(() => t.breadcrumb(item.value ? item.value.category : t.
 const snackbar = ref(false);
 const snackText = ref("");
 function download(file) {
+  downloadStatic(docUrl("portal", file.name), file.name);
   snackText.value = t.downloaded(file.name);
   snackbar.value = true;
 }

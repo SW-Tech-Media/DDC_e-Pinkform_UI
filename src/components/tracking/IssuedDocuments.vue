@@ -1,5 +1,6 @@
 <script setup>
-// การ์ด "เอกสารที่ออกแล้ว" (Figma D12) — ใบรับรองฯ (PDF / XML) · ใบเสร็จรับเงิน พร้อมปุ่มดาวน์โหลด
+// การ์ด "เอกสารที่ออกแล้ว" (Figma D12) — ใบรับรองฯ (PDF / XML) · ใบเสร็จรับเงิน (PDF)
+// emit download(doc, format) — format "PDF" = พิมพ์ / บันทึก PDF · "XML" = ดาวน์โหลด XML (หน้าเป็นผู้สร้างไฟล์)
 import SectionCard from "@/components/SectionCard.vue";
 import IconTile from "@/components/IconTile.vue";
 import { trackingText } from "@/content/tracking.js";
@@ -9,6 +10,7 @@ defineProps({
 });
 const emit = defineEmits(["download"]);
 const t = trackingText.issued;
+const formatIcon = { PDF: "fas fa-print", XML: "fas fa-file-code" };
 </script>
 
 <template>
@@ -28,20 +30,21 @@ const t = trackingText.issued;
             <v-list-item
               v-for="f in doc.formats"
               :key="f"
-              :title="f"
-              prepend-icon="fas fa-download"
-              @click="emit('download', `${doc.number}.${f.toLowerCase()}`)"
+              :title="t.formats[f]"
+              :prepend-icon="formatIcon[f]"
+              @click="emit('download', doc, f)"
             />
           </v-list>
         </v-menu>
         <v-btn
           v-else
-          icon="fas fa-download"
+          :icon="formatIcon[doc.formats[0]]"
           variant="text"
           color="icon-default"
           size="small"
-          :aria-label="t.download(doc.title)"
-          @click="emit('download', `${doc.number}.${doc.formats[0].toLowerCase()}`)"
+          :aria-label="t.formatAria(t.formats[doc.formats[0]], doc.title)"
+          :title="t.formats[doc.formats[0]]"
+          @click="emit('download', doc, doc.formats[0])"
         />
       </div>
     </div>

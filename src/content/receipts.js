@@ -1,4 +1,6 @@
 // ข้อความหน้า B-12 · ใบเสร็จรับเงิน (TOR 4.4.4 (2)(3))
+import { common } from "@/content/common.js";
+import { ddcOrganization } from "@/mocks/master-data.js";
 
 export const receiptsText = {
   breadcrumb: [{ title: "การเงิน" }, { title: "ใบเสร็จรับเงิน" }],
@@ -17,8 +19,13 @@ export const receiptsText = {
     pending: { icon: "far fa-clock", tone: "amber", label: "รอลงนาม", caption: "ลงนามอัตโนมัติภายใน 5 นาที" },
   },
   actions: {
-    export: "ส่งออก Excel",
-    exported: "ส่งออกรายการใบเสร็จรับเงินเป็น Excel แล้ว (จำลอง)",
+    exported: (n) => common.feedback.exported("รายการใบเสร็จรับเงิน", n),
+  },
+  // ไฟล์ส่งออก — stamp = fileStamp() → "ใบเสร็จรับเงิน_2569-10-26.csv" · คอลัมน์เพิ่มจากตาราง (ตารางแสดงใต้ชื่อบริษัท / เป็น badge)
+  csv: {
+    file: (stamp) => `ใบเสร็จรับเงิน_${stamp}.csv`,
+    taxId: "เลขประจำตัวผู้เสียภาษี",
+    status: "สถานะ",
   },
   filters: {
     taxId: "เลขประจำตัวผู้เสียภาษี",
@@ -45,7 +52,7 @@ export const receiptsText = {
     { title: "เลขที่\nใบเสร็จ", key: "receiptNo" },
     { title: "ผู้มีอำนาจ\nลงนาม", key: "signer" },
     { title: "จำนวนเงิน\n(บาท)", key: "amount", align: "end" },
-    { title: "View\nPDF", key: "actions", align: "center", sortable: false },
+    { title: "ดู / PDF", key: "actions", align: "center", sortable: false },
   ],
   timeSuffix: "น.",
   viewLabel: "ดูใบเสร็จรับเงิน (PDF)",
@@ -58,7 +65,9 @@ export const receiptsText = {
     org: "กรมควบคุมโรค กระทรวงสาธารณสุข",
     division: "กองโรคติดต่อทั่วไป",
     address: "ถนนติวานนท์ ตำบลตลาดขวัญ อำเภอเมือง จังหวัดนนทบุรี 11000",
-    orgTaxId: "เลขประจำตัวผู้เสียภาษี 0994000XXXXXX",
+    // เลขสมมติที่ check digit ถูกต้อง — รอเลขจริงของกรมควบคุมโรค (Q-v313-1)
+    // อ่านจากข้อมูลหน่วยงาน (B-15) ให้ตรงกันทั้งระบบ — ค่าสมมติ รอค่าจริง (G-29)
+    orgTaxId: `เลขประจำตัวผู้เสียภาษี ${ddcOrganization.taxId}`,
     docTitle: "ใบเสร็จรับเงิน",
     docTitleEn: "e-Receipt",
     original: "ต้นฉบับ",
@@ -86,7 +95,7 @@ export const receiptsText = {
     cancelled: "ใบเสร็จนี้ถูกยกเลิก (ชำระซ้ำ — คืนเงินผ่านธนาคารแล้ว) ไม่สามารถใช้อ้างอิงได้",
     cancelledMark: "ยกเลิก",
     qr: "QR ตรวจสอบเอกสาร",
-    download: "ดาวน์โหลด PDF",
-    downloaded: (no) => `ดาวน์โหลดใบเสร็จรับเงิน ${no} (PDF ลงนามดิจิทัล) แล้ว (จำลอง)`,
+    // ชื่อไฟล์ PDF (ไม่มีนามสกุล) — "ใบเสร็จรับเงิน_R69-0104384"
+    file: (no) => `ใบเสร็จรับเงิน_${no}`,
   },
 };

@@ -1,11 +1,13 @@
 <script setup>
 // Layout หน้าเข้าสู่ระบบ D04 – D06: แผงแบรนด์ด้านซ้าย + ฟอร์มด้านขวา
+// ช่องกรอกและปุ่มหลักสูง control-lg 48 px (.pf-touch + ช่องกรอก comfortable) · แป้น PIN 56 px กำหนดใน PinKeypad / PinCells
 import AppBrand from "@/components/AppBrand.vue";
 import { authText } from "@/content/auth.js";
+import { touchDefaults } from "@/plugins/vuetify.js";
 </script>
 
 <template>
-  <v-main class="bg-surface">
+  <v-main class="bg-surface pf-touch">
     <div class="auth d-flex">
       <aside class="auth__brand bg-bg-inverse d-none d-md-flex flex-column justify-space-between pa-12">
         <AppBrand inverse />
@@ -30,7 +32,9 @@ import { authText } from "@/content/auth.js";
       <div class="flex-grow-1 min-w-0 d-flex align-center justify-center pa-6">
         <div class="auth__form w-100">
           <div class="d-md-none mb-8"><AppBrand /></div>
-          <slot />
+          <v-defaults-provider :defaults="touchDefaults">
+            <slot />
+          </v-defaults-provider>
         </div>
       </div>
     </div>

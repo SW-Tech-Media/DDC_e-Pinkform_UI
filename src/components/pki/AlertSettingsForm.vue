@@ -6,7 +6,6 @@ import FieldLabel from "@/components/FieldLabel.vue";
 import SegmentedControl from "@/components/SegmentedControl.vue";
 import { pkiText } from "@/content/pki.js";
 import { alertSettings } from "@/mocks/pki.js";
-import { size } from "@/design/tokens.js";
 
 const emit = defineEmits(["saved"]);
 const t = pkiText.settings;
@@ -33,7 +32,6 @@ const save = async () => {
             v-model.number="form.lead"
             type="number"
             min="1"
-            density="compact"
             :rules="required"
             hide-details
             class="num"
@@ -59,7 +57,6 @@ const save = async () => {
             v-model.number="form.interval"
             type="number"
             min="1"
-            density="compact"
             :rules="required"
             hide-details
             class="num"
@@ -72,7 +69,7 @@ const save = async () => {
         <v-text-field id="pki-ocsp" v-model="form.ocspUrl" :rules="required" hide-details="auto" />
       </div>
       <div>
-        <v-btn type="submit" color="primary" prepend-icon="fas fa-check" :height="size['control-lg']">{{ t.save }}</v-btn>
+        <v-btn type="submit" color="primary" prepend-icon="fas fa-check">{{ t.save }}</v-btn>
       </div>
     </v-form>
   </SectionCard>

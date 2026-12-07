@@ -16,7 +16,7 @@ const model = defineModel({ type: String, required: true });
 const router = useRouter();
 const { lgAndUp } = useDisplay();
 
-const pickItems = props.datasets.map((d) => ({ value: d.key, title: `${t.torNo(d.no)} ${d.label}` }));
+const pickItems = props.datasets.map((d) => ({ value: d.key, title: d.label }));
 const pick = (key) => {
   const d = props.datasets.find((x) => x.key === key);
   if (d.kind === "link") router.push(d.to);
@@ -42,7 +42,6 @@ const pick = (key) => {
         @click="d.kind === 'link' ? undefined : (model = d.key)"
       >
         <template #prepend>
-          <span class="pf-type-caption text-text-tertiary master-menu__no">{{ d.no }}</span>
           <v-icon :icon="d.icon" size="small" :color="model === d.key ? 'primary' : 'icon-default'" class="me-3" />
         </template>
         <v-list-item-title class="pf-type-body-sm" :class="model === d.key ? 'pf-type-body-sm-strong' : ''">
@@ -73,10 +72,6 @@ const pick = (key) => {
 </template>
 
 <style scoped>
-.master-menu__no {
-  display: inline-block;
-  min-width: var(--pf-space-24);
-}
 .master-menu__item :deep(.v-list-item__prepend > .v-icon ~ .v-list-item__spacer) {
   width: 0;
 }

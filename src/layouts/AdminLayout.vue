@@ -1,17 +1,25 @@
+<script>
+import { reactive } from "vue";
+// toast ของ layout ใช้ร่วมกันทุกหน้า — สลับบัญชีแล้วถูกพากลับหน้าหลัก (layout ตัวใหม่) ข้อความยังแสดงต่อ
+const snack = reactive({ show: false, text: "" });
+</script>
+
 <script setup>
 // Layout Back Office (Figma: Web/Sidebar + Web/Topbar) — Sidebar 264 / Topbar 72 / body padding 32
 // breadcrumb: [{ title, to? }]
-import { computed, reactive, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
 import AppBrand from "@/components/AppBrand.vue";
 import SidebarItem from "@/components/SidebarItem.vue";
-import { adminNav, adminText } from "@/content/navigation.js";
-import { common } from "@/content/common.js";
-import { badges } from "@/mocks/users.js";
+import { accountSwitchText, adminNav, adminText } from "@/content/navigation.js";
+import { MOCK } from "@/utils/api-mode.js";
+import { badges, staff } from "@/mocks/users.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 import { useReviewStore } from "@/stores/review.js";
+import { useAuditStore } from "@/stores/audit.js";
+import { usersText } from "@/content/users-roles.js";
 import { requests } from "@/mocks/requests.js";
 import { epaymentText } from "@/content/epayment.js";
 import { bankName, useEpaymentStore } from "@/stores/epayment.js";
@@ -42,12 +50,28 @@ const nav = computed(() =>
     .map((section) => ({ ...section, items: section.items.filter((item) => session.can(item.key)) }))
     .filter((section) => section.items.length)
 );
-// สิทธิ์เปลี่ยนขณะอยู่ในหน้า (สลับบทบาท / Admin แก้สิทธิ์ของตัวเอง) → ไปหน้าไม่มีสิทธิ์ทันที
+// สิทธิ์เปลี่ยนขณะอยู่ในหน้า (Admin แก้สิทธิ์ของตัวเอง) → ไปหน้าไม่มีสิทธิ์ทันที
+// การสลับบัญชี / ออกจากระบบที่ user card จัดการปลายทางเอง จึงข้ามระหว่างนั้น
+const switching = ref(false);
 watch(
   () => !!route.meta.permission && !session.can(route.meta.permission),
-  (denied) => denied && router.replace({ name: "admin-forbidden", query: { menu: route.meta.permission } }),
+  (denied) => denied && !switching.value && router.replace({ name: "admin-forbidden", query: { menu: route.meta.permission } }),
   { immediate: true }
 );
+
+// ค้นหาคำขอจาก Topbar → Reference No. ที่ตรงและมีอยู่ = เปิดหน้าพิจารณา · ขึ้นต้น PF = กรองเลขที่ · อื่น ๆ = กรองชื่อบริษัท
+// ชั่วคราวจนกว่าจะมี API: ระบบจริงให้ backend ค้นหา (GET /requests?ref= | company=)
+const query = ref("");
+const search = () => {
+  const q = query.value.trim();
+  if (!q) return;
+  const upper = q.toUpperCase();
+  const to =
+    /^PF\d{10}$/.test(upper) && requests.some((r) => r.ref === upper)
+      ? { name: "admin-request-review", params: { ref: upper } }
+      : { name: "admin-requests", query: { tab: "all", ...(upper.startsWith("PF") ? { ref: q } : { company: q }) } };
+  router.push(to).then(() => (query.value = ""));
+};
 
 // กระดิ่งแจ้งเตือน — ตอนนี้มีเฉพาะการแจ้งเตือนของ B-26 (ไฟล์ไม่มา / ผิดรูปแบบ / พบรายการไม่ตรง / เชื่อมต่อธนาคารล้มเหลว)
 // แสดงตามกติกาแท็บ 4 ของ B-26 และสิทธิ์ดูเมนู `epayment` (AC-43) — จุดแดงแสดงเมื่อมีรายการ
@@ -72,21 +96,36 @@ const notifications = computed(() =>
   })
 );
 
-// สลับบทบาทสาธิต (เฉพาะ Prototype)
-const demo = adminText.demo;
-const snack = reactive({ show: false, text: "" });
-const switchTo = (account) => {
-  if (session.useAccount(account.username)) Object.assign(snack, { show: true, text: demo.switched(account.label) });
+// user card — สลับบัญชีผู้ใช้ (เฉพาะโหมด mock · บัญชีที่ใช้อยู่มีเครื่องหมายถูก) และออกจากระบบ (ทุกโหมด)
+// โหมด http ไม่มีเมนูสลับบัญชี — ระบบจริงเปลี่ยนบัญชีด้วยการออกแล้วเข้าสู่ระบบใหม่เท่านั้น
+const am = adminText.accountMenu;
+const sw = MOCK ? accountSwitchText : null;
+const staffByUsername = MOCK ? Object.fromEntries(Object.values(staff).map((s) => [s.username, s])) : {};
+const accounts = MOCK ? sw.usernames.map((u) => staffByUsername[u]).filter(Boolean) : [];
+const isCurrent = (username) => session.accountUsername === username;
+const switchTo = async (account) => {
+  if (isCurrent(account.username) || !session.useAccount(account.username)) return;
+  const text = sw.switched(account.name, account.role);
+  const menu = route.meta.permission;
+  // บัญชีใหม่ไม่มีสิทธิ์หน้าเดิม → กลับหน้าหลักแทนการพาไปหน้าไม่มีสิทธิ์ (การสลับเป็นการกระทำโดยตั้งใจ)
+  if (menu && !session.can(menu)) {
+    switching.value = true;
+    Object.assign(snack, { show: true, text: text + sw.movedHome });
+    await router.replace({ name: "admin-home" });
+    switching.value = false;
+    return;
+  }
+  Object.assign(snack, { show: true, text });
 };
-const resetDemo = () => {
-  session.resetAccount();
-  Object.assign(snack, { show: true, text: demo.switched(demo.figma) });
-};
-const isCurrent = (username) => session.pinned && session.accountUsername === username;
 
+// ล้างบัญชีแล้วไปหน้าเข้าสู่ระบบ (หน้า login ไม่เรียก logout เอง) — ข้ามการพาไปหน้าไม่มีสิทธิ์ระหว่างนี้
+// session.user คืนค่าว่างที่ปลอดภัยเมื่อไม่มีบัญชี layout จึงไม่พังก่อนเปลี่ยนหน้า
 const logout = () => {
-  session.resetAccount();
-  router.push({ name: "admin-login" });
+  switching.value = true;
+  // บันทึกก่อนล้างบัญชี (ผู้กระทำ = บัญชีที่กำลังออก) · ชั่วคราวจนกว่าจะมี API: backend บันทึกเองเมื่อเรียก POST /auth/logout
+  useAuditStore().record("login", "logout", usersText.audit.account(session.user.name, session.user.username));
+  session.logout();
+  router.push({ name: "admin-login", query: { notice: "logout" } });
 };
 </script>
 
@@ -98,7 +137,7 @@ const logout = () => {
     class="sidebar bg-bg-inverse"
     border="0"
   >
-    <!-- Figma: Web/Sidebar — Brand (24/20) · Menu (16/8, ระยะเมนู 2) · Footer (24/16) -->
+    <!-- Figma: Web/Sidebar — Brand (24/20) · Menu (16/8, ระยะเมนู 2) -->
     <div class="px-6 py-5 pf-bordered-bottom sidebar__brand">
       <router-link :to="{ name: 'admin-home' }" class="text-decoration-none">
         <AppBrand inverse size="sm" />
@@ -118,11 +157,6 @@ const logout = () => {
         />
       </template>
     </nav>
-    <template #append>
-      <div class="px-6 py-4 pf-type-caption text-text-on-inverse-muted pf-bordered-top sidebar__footer">
-        {{ common.version }} · {{ common.division }}
-      </div>
-    </template>
   </v-navigation-drawer>
 
   <v-app-bar :height="size.topbar" flat color="surface" class="pf-bordered-bottom">
@@ -131,14 +165,16 @@ const logout = () => {
       <v-breadcrumbs :items="breadcrumb" :class="crumbClass" class="topbar__crumbs flex-grow-1 min-w-0 text-text-secondary">
         <template #divider>/</template>
       </v-breadcrumbs>
-      <v-text-field
-        v-if="mdAndUp"
-        :placeholder="adminText.searchPlaceholder"
-        prepend-inner-icon="fas fa-magnifying-glass"
-        density="compact"
-        hide-details
-        class="topbar__search flex-grow-0"
-      />
+      <form v-if="mdAndUp && session.can('requests')" role="search" class="topbar__search flex-grow-0" @submit.prevent="search">
+        <v-text-field
+          v-model="query"
+          :placeholder="adminText.searchPlaceholder"
+          :aria-label="adminText.searchAria"
+          prepend-inner-icon="fas fa-magnifying-glass"
+          hide-details
+          @click:prepend-inner="search"
+        />
+      </form>
       <v-menu location="bottom end">
         <template #activator="{ props }">
           <v-btn
@@ -166,9 +202,9 @@ const logout = () => {
           <v-list-item v-if="!notifications.length" class="pf-type-body-sm text-text-secondary">{{ alertText.empty }}</v-list-item>
         </v-list>
       </v-menu>
-      <v-menu>
+      <v-menu location="bottom end">
         <template #activator="{ props }">
-          <button v-bind="props" class="d-flex align-center ga-3 text-start">
+          <button v-bind="props" class="d-flex align-center ga-3 text-start" :aria-label="am.triggerAria(session.user.name)">
             <v-avatar color="accent-teal-subtle" :size="size['avatar-md']" class="pf-type-label-md text-text-brand">
               {{ session.user.initials }}
             </v-avatar>
@@ -179,19 +215,31 @@ const logout = () => {
             <v-icon icon="fas fa-chevron-down" size="x-small" color="icon-default" />
           </button>
         </template>
-        <v-list density="compact" class="topbar__menu">
-          <v-list-subheader class="pf-type-caption-strong text-text-tertiary">{{ demo.title }}</v-list-subheader>
-          <v-list-item
-            v-for="a in demo.accounts"
-            :key="a.username"
-            :title="a.label"
-            :active="isCurrent(a.username)"
-            color="primary"
-            prepend-icon="far fa-user"
-            @click="switchTo(a)"
-          />
-          <v-list-item :title="demo.figma" :active="!session.pinned" color="primary" prepend-icon="far fa-images" @click="resetDemo" />
-          <v-divider class="my-1" />
+        <v-list density="compact" class="topbar__menu" :aria-label="MOCK ? sw.title : am.label">
+          <template v-if="MOCK">
+            <v-list-subheader class="pf-type-caption-strong text-text-tertiary">{{ sw.title }}</v-list-subheader>
+            <v-list-item
+              v-for="a in accounts"
+              :key="a.username"
+              :active="isCurrent(a.username)"
+              color="primary"
+              lines="two"
+              @click="switchTo(a)"
+            >
+              <template #prepend>
+                <v-avatar color="accent-teal-subtle" :size="size['avatar-md']" class="pf-type-label-sm text-text-brand me-3">
+                  {{ a.initials }}
+                </v-avatar>
+              </template>
+              <v-list-item-title class="pf-type-body-sm-strong">{{ a.name }}</v-list-item-title>
+              <v-list-item-subtitle class="pf-type-caption">{{ a.role }}</v-list-item-subtitle>
+              <template v-if="isCurrent(a.username)" #append>
+                <v-icon icon="fas fa-check" size="small" class="ms-3" />
+                <span class="d-sr-only">{{ sw.current }}</span>
+              </template>
+            </v-list-item>
+            <v-divider class="my-1" />
+          </template>
           <v-list-item prepend-icon="fas fa-right-from-bracket" :title="adminText.logout" @click="logout" />
         </v-list>
       </v-menu>
@@ -211,8 +259,7 @@ const logout = () => {
 </template>
 
 <style scoped>
-.sidebar__brand,
-.sidebar__footer {
+.sidebar__brand {
   border-color: rgb(var(--v-theme-border-inverse)) !important;
 }
 .sidebar__menu {

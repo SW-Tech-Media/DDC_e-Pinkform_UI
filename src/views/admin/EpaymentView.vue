@@ -22,11 +22,9 @@ import { common } from "@/content/common.js";
 import { useEpaymentStore } from "@/stores/epayment.js";
 import { useSessionStore } from "@/stores/session.js";
 import { formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { useDisplay } from "vuetify";
 
 const session = useSessionStore();
-session.signInAs("prapaporn");
 const store = useEpaymentStore();
 const route = useRoute();
 const router = useRouter();
@@ -93,10 +91,10 @@ const show = (v) => (v === null || v === undefined || v === "" ? t.empty : v);
         </AppDataTable>
       </v-card>
       <template #actions>
-        <SecondaryButton v-if="session.can('auditLog')" icon="fas fa-list" height="control-md" :to="{ name: 'admin-audit-log' }">
+        <SecondaryButton v-if="session.can('auditLog')" icon="fas fa-list" :to="{ name: 'admin-audit-log' }">
           {{ t.history.auditLink }}
         </SecondaryButton>
-        <v-btn color="primary" :height="size['control-md']" @click="historyOpen = false">{{ common.actions.close }}</v-btn>
+        <v-btn color="primary" @click="historyOpen = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 

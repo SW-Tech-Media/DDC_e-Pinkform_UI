@@ -11,6 +11,7 @@ import BarChart from "@/components/BarChart.vue";
 import AppDataTable from "@/components/AppDataTable.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import AlertBox from "@/components/AlertBox.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import StatusSummaryList from "@/components/admin-home/StatusSummaryList.vue";
 import SystemStatusList from "@/components/admin-home/SystemStatusList.vue";
 import { adminHomeText as t } from "@/content/admin-home.js";
@@ -27,7 +28,6 @@ import {
 import { requests } from "@/mocks/requests.js";
 import { certificates } from "@/mocks/certificates.js";
 import { formatMonthYear, formatNumber, formatThaiDate, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 import { useReviewStore } from "@/stores/review.js";
 
@@ -119,22 +119,11 @@ const openRequest = (item) => router.push({ name: "admin-request-review", params
   <AdminLayout :breadcrumb="breadcrumb">
     <PageHeader :title="t.greeting(firstName)" :description="description">
       <template #actions>
-        <v-btn
-          variant="outlined"
-          color="text-text-primary"
-          :height="size['control-lg']"
-          prepend-icon="fas fa-download"
-          class="pf-type-label-lg bg-surface report-btn"
-        >
+        <!-- ปุ่มแสดงตามสิทธิ์ดูเมนูปลายทาง (backend ตรวจสิทธิ์จริง) -->
+        <SecondaryButton v-if="session.can('reports')" icon="fas fa-chart-column" :to="{ name: 'admin-reports', query: { type: 'daily' } }">
           {{ t.dailyReport }}
-        </v-btn>
-        <v-btn
-          color="bg-bg-inverse"
-          :height="size['control-lg']"
-          prepend-icon="far fa-file-lines"
-          class="pf-type-label-lg"
-          :to="{ name: 'admin-requests' }"
-        >
+        </SecondaryButton>
+        <v-btn v-if="session.can('requests')" color="bg-bg-inverse" prepend-icon="far fa-file-lines" :to="{ name: 'admin-requests' }">
           {{ t.goPending }}
         </v-btn>
       </template>
@@ -165,6 +154,7 @@ const openRequest = (item) => router.push({ name: "admin-request-review", params
           </template>
           <template #actions>
             <v-btn
+              v-if="session.can('requests')"
               :to="{ name: 'admin-requests' }"
               variant="text"
               color="text-text-link"
@@ -238,9 +228,6 @@ const openRequest = (item) => router.push({ name: "admin-request-review", params
 }
 .grid--aside {
   grid-template-columns: minmax(0, 1fr) calc(var(--pf-space-120) * 3);
-}
-.report-btn {
-  border-color: rgb(var(--v-theme-border-default));
 }
 .table-scroll {
   overflow-x: auto;

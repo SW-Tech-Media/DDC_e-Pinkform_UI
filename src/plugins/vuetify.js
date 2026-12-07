@@ -18,7 +18,20 @@ class PrototypeDateAdapter extends VuetifyDateAdapter {
 }
 
 // ช่องกรอกทุกชนิด: ขอบสี border-strong, โฟกัสสี primary
-const field = { variant: "outlined", density: "default", rounded: "lg", baseColor: "border-strong", color: "primary" };
+//   ขนาดมาตรฐานหลังบ้าน = compact (สูง control-md 40 px) · PortalLayout / AuthLayout ตั้ง comfortable (control-lg 48 px) ผ่าน v-defaults-provider
+//   hideDetails "auto" = ไม่จองพื้นที่ใต้ช่องเมื่อไม่มีข้อความ error / hint · ห้ามใส่ density / :height ให้ช่องกรอกในหน้าเอง (components/README.md หัวข้อ "ขนาด control")
+const field = { variant: "outlined", density: "compact", rounded: "lg", baseColor: "border-strong", color: "primary", hideDetails: "auto" };
+
+// Portal / Auth (หน้าสัมผัส): ช่องกรอกสูง control-lg 48 px — PortalLayout / AuthLayout ส่งให้ v-defaults-provider
+const touchField = { density: "comfortable" };
+export const touchDefaults = {
+  VTextField: touchField,
+  VSelect: touchField,
+  VTextarea: touchField,
+  VAutocomplete: touchField,
+  VCombobox: touchField,
+  VFileInput: touchField,
+};
 
 export default createVuetify({
   theme: {
@@ -40,6 +53,7 @@ export default createVuetify({
   },
   // ค่ามาตรฐานของ Component ทั้งระบบ (ตาม flamework.md)
   defaults: {
+    // ความสูงปุ่มข้อความมาจาก main.css (--v-btn-height) ไม่ตั้ง height ที่นี่ เพราะจะทำให้ปุ่มไอคอนผิดรูป
     VBtn: { rounded: "lg" },
     VCard: { rounded: "xl", elevation: 0 },
     VTextField: field,
@@ -48,6 +62,8 @@ export default createVuetify({
     VAutocomplete: field,
     VCombobox: field,
     VFileInput: field,
+    // สวิตช์หลังบ้าน = compact (สูง control-md 40 px เท่าช่องกรอก) · Portal ไม่ได้ override ใน touchDefaults (CookieTypeItem ใช้ compact เอง)
+    VSwitch: { density: "compact" },
     VDialog: { scrollable: true },
   },
 });

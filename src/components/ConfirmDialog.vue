@@ -1,6 +1,7 @@
 <script setup>
 // Dialog ยืนยันการทำรายการ (ลบ / รีเซ็ต PIN ฯลฯ) — ใช้ร่วมในหน้า D14, D15
 import IconTile from "@/components/IconTile.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { common } from "@/content/common.js";
 import { useFocusReturn } from "@/utils/focus-return.js";
 
@@ -34,7 +35,7 @@ const confirm = () => {
         </div>
       </div>
       <div class="d-flex justify-end ga-2 mt-6">
-        <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+        <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
         <v-btn :color="danger ? 'error' : 'primary'" @click="confirm">{{ confirmText }}</v-btn>
       </div>
     </v-card>

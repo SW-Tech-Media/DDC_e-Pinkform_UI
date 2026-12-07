@@ -8,6 +8,7 @@ import AppBrand from "@/components/AppBrand.vue";
 import PortalFooter from "@/components/PortalFooter.vue";
 import { portalNav, portalText } from "@/content/navigation.js";
 import { size } from "@/design/tokens.js";
+import { touchDefaults } from "@/plugins/vuetify.js";
 
 const props = defineProps({
   portal: { type: Boolean, default: false },
@@ -59,9 +60,12 @@ const home = props.portal ? { name: "portal-home" } : { name: "home" };
     </v-list>
   </v-navigation-drawer>
 
-  <v-main class="bg-background">
-    <slot />
-    <PortalFooter v-if="portal" />
+  <!-- Portal: control สูง control-lg 48 px (.pf-touch + ช่องกรอก comfortable) เพราะเปิดจากมือถือ — หน้าเสริม (portal = false) ใช้ขนาดมาตรฐานหลังบ้าน -->
+  <v-main class="bg-background" :class="{ 'pf-touch': portal }">
+    <v-defaults-provider :defaults="portal ? touchDefaults : undefined">
+      <slot />
+      <PortalFooter v-if="portal" />
+    </v-defaults-provider>
   </v-main>
 </template>
 

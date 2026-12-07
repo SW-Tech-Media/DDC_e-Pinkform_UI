@@ -16,13 +16,13 @@ import StatusTabs from "@/components/StatusTabs.vue";
 import TableIconButton from "@/components/TableIconButton.vue";
 import ChangeConfirmDialog from "@/components/epayment/ChangeConfirmDialog.vue";
 import ReconItemDialog from "@/components/epayment/ReconItemDialog.vue";
+import { buildRoundFile, downloadReconFile } from "@/components/epayment/recon-utils.js";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 import { paymentStatuses } from "@/mocks/payments.js";
 import { bankName, diffOf, openIssuesOf, useEpaymentStore } from "@/stores/epayment.js";
 import { useSessionStore } from "@/stores/session.js";
 import { formatDate, formatDateTime, formatMoney, formatNumber } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { useDisplay } from "vuetify";
 
 const props = defineProps({
@@ -112,7 +112,10 @@ const reopen = (reason) => {
   store.reopenFile(file.value.id, reason);
   emit("notify", t.reopened(dateText.value, bankText.value));
 };
+// ไฟล์ต้นฉบับของรอบ: ชื่อไฟล์ตามรอบ (เช่น 006_20261026.csv) · Biller ID ของธนาคาร (Production) อยู่ใน Header ของไฟล์
+const billerId = computed(() => store.connections.find((c) => c.bankCode === file.value?.bankCode && c.env === "production")?.billerId ?? "");
 const download = () => {
+  downloadReconFile(file.value.fileName, buildRoundFile(file.value, billerId.value));
   store.logDownload(file.value);
   emit("notify", t.downloaded(file.value.fileName));
 };
@@ -141,7 +144,7 @@ const requestUpload = () => {
         {{ t.notice.confirmed(file.confirmedBy, formatDateTime(file.confirmedAt)) }}
       </AlertBox>
       <div v-if="perms.upload && ['missing', 'invalid'].includes(file.status)" class="mb-4">
-        <v-btn color="primary" prepend-icon="fas fa-file-arrow-up" :height="size['control-md']" @click="requestUpload">{{ t.upload }}</v-btn>
+        <v-btn color="primary" prepend-icon="fas fa-file-arrow-up" @click="requestUpload">{{ t.upload }}</v-btn>
       </div>
 
       <div v-if="info.length" class="pa-4 rounded-lg bg-bg-surface-muted mb-5">
@@ -223,14 +226,13 @@ const requestUpload = () => {
     </template>
 
     <template #actions>
-      <SecondaryButton v-if="perms.download && hasFile" icon="fas fa-download" height="control-md" @click="download">{{ t.download }}</SecondaryButton>
-      <SecondaryButton v-if="perms.reopen && locked" icon="fas fa-lock-open" height="control-md" @click="reopenOpen = true">{{ t.reopen }}</SecondaryButton>
-      <v-btn variant="outlined" color="secondary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <SecondaryButton v-if="perms.download && hasFile" icon="fas fa-download" @click="download">{{ t.download }}</SecondaryButton>
+      <SecondaryButton v-if="perms.reopen && locked" icon="fas fa-lock-open" @click="reopenOpen = true">{{ t.reopen }}</SecondaryButton>
+      <SecondaryButton @click="open = false">{{ common.actions.close }}</SecondaryButton>
       <v-btn
         v-if="canConfirm"
         color="primary"
         prepend-icon="fas fa-check-double"
-        :height="size['control-md']"
         :disabled="openIssues > 0"
         @click="confirmOpen = true"
       >

@@ -19,10 +19,10 @@ import DataCheckDialog from "@/components/backoffice-sync/DataCheckDialog.vue";
 import { backofficeSyncText as t } from "@/content/backoffice-sync.js";
 import { syncDocTypes, syncItems, syncStatuses, syncToday, webService } from "@/mocks/backoffice-sync.js";
 import { formatDate, formatDateTimeSec, formatNumber, formatTime, nowThaiIso } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
-import { useSessionStore } from "@/stores/session.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("thanakorn");
 const { lgAndUp, smAndUp } = useDisplay();
 
 const list = ref(syncItems.map((s) => ({ ...s })));
@@ -86,6 +86,28 @@ const filtered = computed(() => {
 });
 const rowClass = (s) => (s.status === "error" ? "pf-row-highlight" : "");
 
+// ---------- ส่งออก Log (CSV) — ทุกแถวที่ตรงตัวกรองที่ค้นหาแล้ว ----------
+const exportLog = () => {
+  const rows = filtered.value;
+  if (!rows.length) return;
+  const file = `${t.csv.file}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    t.csv.headers,
+    rows.map((s) => [
+      formatDateTimeSec(s.at),
+      syncDocTypes[s.docType].label,
+      s.docNo,
+      s.reference,
+      syncStatuses[s.status].label,
+      s.attempts,
+      s.message,
+    ])
+  );
+  useAuditStore().record("backofficeSync", "export", file);
+  notify(t.actions.exported(rows.length));
+};
+
 // ---------- ส่งซ้ำ / ตรวจข้อมูล ----------
 const resendItem = (s) => {
   s.attempts += 1;
@@ -111,8 +133,8 @@ const openCheck = (s) => Object.assign(checker, { open: true, item: s });
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-download" @click="notify(t.actions.exported(filtered.length))">{{ t.actions.exportLog }}</SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-arrows-rotate" :height="size['control-lg']" @click="resendFailed">
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!filtered.length" @click="exportLog">{{ t.actions.exportLog }}</SecondaryButton>
+        <v-btn color="primary" prepend-icon="fas fa-arrows-rotate" @click="resendFailed">
           {{ t.actions.resendFailed }}
         </v-btn>
       </template>
@@ -131,7 +153,7 @@ const openCheck = (s) => Object.assign(checker, { open: true, item: s });
         </StatusBadge>
       </template>
       <template #actions>
-        <SecondaryButton icon="fas fa-plug-circle-check" height="control-md" @click="testService">{{ t.service.test }}</SecondaryButton>
+        <SecondaryButton icon="fas fa-plug-circle-check" @click="testService">{{ t.service.test }}</SecondaryButton>
       </template>
       <KeyValueList :items="serviceItems" :columns="lgAndUp ? 5 : smAndUp ? 2 : 1" class="service-kv" />
     </SectionCard>
@@ -139,15 +161,15 @@ const openCheck = (s) => Object.assign(checker, { open: true, item: s });
     <FilterCard @search="search" @reset="reset">
       <v-col cols="12" md="3">
         <FieldLabel :label="t.filters.search" for="bs-q" />
-        <v-text-field id="bs-q" v-model="form.q" prepend-inner-icon="fas fa-magnifying-glass" clearable hide-details />
+        <v-text-field id="bs-q" v-model="form.q" prepend-inner-icon="fas fa-magnifying-glass" clearable />
       </v-col>
       <v-col cols="6" md="2">
         <FieldLabel :label="t.filters.docType" for="bs-type" />
-        <v-select id="bs-type" v-model="form.docType" :items="docTypeItems" hide-details />
+        <v-select id="bs-type" v-model="form.docType" :items="docTypeItems" />
       </v-col>
       <v-col cols="6" md="2">
         <FieldLabel :label="t.filters.status" for="bs-status" />
-        <v-select id="bs-status" v-model="form.status" :items="statusItems" hide-details />
+        <v-select id="bs-status" v-model="form.status" :items="statusItems" />
       </v-col>
       <v-col cols="12" md>
         <FieldLabel :label="t.filters.date" for="bs-date" />

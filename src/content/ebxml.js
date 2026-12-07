@@ -1,4 +1,5 @@
 // ข้อความหน้า D16 · ติดตามการรับ-ส่งข้อความ ebXML (B-17)
+import { formatNumber } from "@/utils/format.js";
 
 export const ebxmlText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "ติดตามการรับ-ส่งข้อความ ebXML" }],
@@ -6,8 +7,13 @@ export const ebxmlText = {
   description: "Transaction Log ของ ebXML Gateway (ebMS 2.0 / CPA 2.0) ระหว่าง DDC กับ NSW ธนาคาร และกรมศุลกากร",
   actions: {
     cpa: "ตั้งค่า CPA",
-    exportLog: "ส่งออก Log",
-    exported: (n) => `ส่งออก Transaction Log ${n} รายการแล้ว (จำลอง)`,
+    exportLog: "ส่งออก Log (CSV)",
+    exported: (n) => `ส่งออก Transaction Log ${formatNumber(n)} รายการแล้ว`,
+  },
+  // ไฟล์ส่งออก Transaction Log — ชื่อไฟล์ ebXML-TransactionLog_<พ.ศ.-MM-DD>.csv · คอลัมน์ตาม E16 (Message ID เต็ม ไม่ย่อ)
+  csv: {
+    file: "ebXML-TransactionLog",
+    headers: ["เวลา", "Message ID", "ข้อความ", "Reference", "ทิศทาง", "ต้นทาง → ปลายทาง", "Signature", "สถานะ"],
   },
   kpis: {
     received: "ข้อความรับวันนี้",
@@ -32,11 +38,11 @@ export const ebxmlText = {
   headers: [
     { title: "เวลา", key: "time" },
     { title: "Message ID", key: "short" },
-    { title: "ข้อความ (Flow 10)", key: "docType" },
-    { title: "Reference", key: "reference" },
+    { title: "ข้อความ", key: "docType" },
+    { title: "เลขที่อ้างอิง", key: "reference" },
     { title: "ทิศทาง", key: "direction" },
     { title: "ต้นทาง → ปลายทาง", key: "route" },
-    { title: "Signature", key: "signature" },
+    { title: "ลายมือชื่อดิจิทัล", key: "signature" },
     { title: "สถานะ", key: "status" },
     { title: "จัดการ", key: "actions", align: "center", sortable: false },
   ],
@@ -63,7 +69,9 @@ export const ebxmlText = {
     body: "ข้อความแจ้งสถานะ (DDCPFREQ_ACCEPT) และคำสั่งชำระที่เกิดจากการอนุมัติ / ไม่อนุมัติ / ยกเลิกการอนุมัติ อยู่นอกวันที่ที่เลือก",
     show: "แสดงทุกวันที่",
   },
-  viaNsw: "ทุกข้อความรับ-ส่งผ่าน NSW (Flow 3 / 10) · * ชื่อข้อความฝั่งธนาคารกำหนดภายหลัง (TOR 10.2)",
+  viaNsw: "ทุกข้อความรับ-ส่งผ่าน NSW · * ยังไม่กำหนดรหัสข้อความ แสดงชื่อ Action ของ ebXML แทน",
+  // บรรทัดรองของข้อความที่ยังไม่มีรหัส — "Action: PaymentOrder"
+  actionLine: (action) => `Action: ${action}`,
   detail: {
     header: (id) => `ebXML Header · ${id}`,
     history: "ประวัติการส่ง (Queue / Retry)",
@@ -78,20 +86,6 @@ export const ebxmlText = {
     subtitle: (type, ref) => `${type} · Reference ${ref}`,
     copy: "คัดลอก XML",
     copied: "คัดลอก XML แล้ว",
-  },
-  cpa: {
-    title: "ตั้งค่า CPA",
-    subtitle: "Collaboration Protocol Agreement (ebMS 2.0 / CPA 2.0) ของคู่ค้าแต่ละราย",
-    cpaId: "CPA ID",
-    partner: "Party ID ปลายทาง",
-    endpoint: "Endpoint URL",
-    retries: "จำนวนครั้ง Retry สูงสุด",
-    interval: "ช่วงเวลา Retry (วินาที)",
-    signature: "ลงลายมือชื่อ XML Signature",
-    encryption: "เข้ารหัส XML Encryption",
-    note: "หน้าตั้งค่า CPA (B-23) ยังไม่มีใน Figma — Dialog นี้เป็นฟอร์มอย่างง่ายตาม TOR 4.6.1 (1)",
-    save: "บันทึก CPA",
-    saved: (id) => `บันทึกการตั้งค่า ${id} แล้ว`,
   },
 };
 
@@ -112,7 +106,7 @@ export const buildHeaderXml = (msg) => [
   { text: "</eb:MessageHeader>", accent: true },
 ];
 
-// สร้าง Payload ตัวอย่าง (เนื้อหาเอกสารใน SOAP Body)
+// สร้าง Payload (เนื้อหาเอกสารใน SOAP Body) จากข้อมูลของข้อความ
 export const buildPayloadXml = (msg) => [
   { text: '<?xml version="1.0" encoding="UTF-8"?>' },
   { text: '<SOAP:Envelope xmlns:SOAP="http://schemas.xmlsoap.org/soap/envelope/">', accent: true },

@@ -7,13 +7,15 @@ import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import DateField from "@/components/DateField.vue";
-import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES, buildSampleFile, downloadText, extensionOf, parseReconFile, reconcile, sha256Hex } from "@/components/epayment/recon-utils.js";
+import SecondaryButton from "@/components/SecondaryButton.vue";
+import { ALLOWED_EXTENSIONS, MAX_FILE_BYTES, buildSampleFile, downloadReconFile, extensionOf, parseReconFile, reconcile, sha256Hex } from "@/components/epayment/recon-utils.js";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 import { bankCodes, epaymentToday, fileNameFor, paidOn } from "@/mocks/epayment.js";
 import { bankName, useEpaymentStore } from "@/stores/epayment.js";
 import { usePaymentsStore } from "@/stores/payments.js";
 import { formatDate } from "@/utils/format.js";
+import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   // ค่าเริ่มต้นเมื่อเปิดจากแถว "ไฟล์ไม่มา / ผิดรูปแบบ": { bankCode, date }
@@ -55,9 +57,10 @@ const rules = {
   reason: [(v) => (v ?? "").trim().length >= MIN_REASON || e.reason],
 };
 
-// Biller ID ของธนาคารที่เลือก (Production) — ใช้ตรวจ Header ของไฟล์ และสร้างไฟล์ตัวอย่าง
+// Biller ID ของธนาคารที่เลือก (Production) — ใช้ตรวจ Header ของไฟล์ และสร้างรูปแบบไฟล์ (Template)
 const billerId = computed(() => store.connections.find((c) => c.bankCode === form.bankCode && c.env === "production")?.billerId ?? "");
-const downloadSample = () => downloadText(expectedName.value, buildSampleFile(payments.all, form.bankCode, form.date, billerId.value));
+// รูปแบบไฟล์ (Template) ของรอบที่เลือก — ชื่อไฟล์และคอลัมน์ตรงกับที่ระบบตรวจ
+const downloadSample = () => downloadReconFile(expectedName.value, buildSampleFile(payments.all, form.bankCode, form.date, billerId.value));
 
 const check = async () => {
   Object.assign(errors, { date: "", file: "", replace: "" });
@@ -97,6 +100,7 @@ const submit = async () => {
       reason: form.reason.trim(),
       result,
       system: paidOn(payments.all, form.bankCode, form.date),
+      content: text,
     });
     // store ปฏิเสธเมื่อรอบนั้นยืนยันกระทบยอดแล้ว (BR-EP-04)
     if (!saved) {
@@ -140,7 +144,7 @@ const submit = async () => {
             hide-details="auto"
           />
           <div v-if="expectedName" class="mt-2">
-            <v-btn variant="text" color="primary" size="small" class="px-2" prepend-icon="fas fa-download" @click="downloadSample">{{ t.sample }}</v-btn>
+            <v-btn variant="text" color="primary" :height="size['control-sm']" class="px-2" prepend-icon="fas fa-download" @click="downloadSample">{{ t.sample }}</v-btn>
             <p class="pf-type-caption text-text-tertiary">{{ t.sampleHint }}</p>
           </div>
         </v-col>
@@ -176,7 +180,7 @@ const submit = async () => {
       </v-row>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-file-arrow-up" :loading="busy" @click="submit">{{ t.submit }}</v-btn>
     </template>
   </AppDialog>

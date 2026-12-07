@@ -1,4 +1,5 @@
 // ข้อความหน้า B-10 · ข้อมูลใบรับรองฯ (TOR 4.4.3)
+import { common } from "./common.js";
 
 export const certificatesText = {
   breadcrumb: [{ title: "งานบริการ" }, { title: "ข้อมูลใบรับรองฯ" }],
@@ -31,22 +32,24 @@ export const certificatesText = {
     { value: "failed", label: "ส่งไม่สำเร็จ" },
   ],
   headers: [
-    { title: "Reference No.", key: "ref" },
+    { title: "เลขที่อ้างอิง", key: "ref" },
     { title: "วันที่\nส่งข้อมูล", key: "sentAt" },
-    { title: "Invoice No.", key: "invoice" },
+    { title: "เลขที่ Invoice", key: "invoice" },
     { title: "ชื่อบริษัท", key: "company" },
     { title: "เลขที่\nใบรับรอง", key: "certNo" },
     { title: "ประเทศ\nผู้รับสินค้า", key: "country" },
     { title: "จำนวน\nรายการสินค้า", key: "items", align: "end" },
     { title: "สถานะส่ง\ne-Licensing", key: "eLicensing" },
-    { title: "View\nPDF", key: "actions", align: "center", sortable: false },
+    { title: "ดู / PDF", key: "actions", align: "center", sortable: false },
   ],
   itemsUnit: (n) => `${n} รายการ`,
   timeSuffix: "น.",
   viewLabel: "ดูใบรับรองฯ (PDF)",
   noData: "ไม่พบใบรับรองฯ ที่ตรงกับเงื่อนไข",
   noDataHint: "ลองเปลี่ยนเงื่อนไขการค้นหา หรือล้างตัวกรอง",
-  exported: "ส่งออกรายการใบรับรองฯ เป็น Excel แล้ว (จำลอง)",
+  // ส่งออก CSV ตามตัวกรองและแท็บ — ชื่อไฟล์ ข้อมูลใบรับรอง_<พ.ศ.-MM-DD>.csv · หัวคอลัมน์ = headers ของตาราง (แทน \n ด้วยช่องว่าง)
+  exportFile: "ข้อมูลใบรับรอง",
+  exported: (n) => common.feedback.exported("รายการใบรับรองฯ", n),
 
   preview: {
     title: (no) => `ใบรับรองฯ ${no}`,
@@ -70,8 +73,7 @@ export const certificatesText = {
     },
     resend: "ส่ง e-Licensing ใหม่",
     resent: (no) => `ส่งข้อมูลใบรับรองฯ ${no} ไป e-Licensing สำเร็จ`,
-    downloadPdf: "ดาวน์โหลด PDF",
-    downloadXml: "ดาวน์โหลด XML",
-    downloaded: (no, type) => `ดาวน์โหลด ${type} ของใบรับรองฯ ${no} แล้ว (จำลอง)`,
+    // พิมพ์ / บันทึก PDF = common.actions.printPdf (ไม่มี toast) · ดาวน์โหลด XML = common.actions.downloadXml
+    downloaded: (name) => common.feedback.downloaded(name),
   },
 };

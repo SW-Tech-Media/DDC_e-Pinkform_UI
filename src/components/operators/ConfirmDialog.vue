@@ -1,6 +1,7 @@
 <script setup>
 // Dialog ยืนยันการทำรายการ (ลบ / อนุมัติ / ไม่อนุมัติ) — tone: primary | error · slot default = เนื้อหาเพิ่มเติม (เช่น ช่องเหตุผล)
 import IconTile from "@/components/IconTile.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { common } from "@/content/common.js";
 import { size } from "@/design/tokens.js";
 import { useFocusReturn } from "@/utils/focus-return.js";
@@ -32,10 +33,10 @@ useFocusReturn(model);
         </div>
       </div>
       <div class="d-flex justify-end flex-wrap ga-3 mt-6">
-        <v-btn variant="outlined" color="secondary" :height="size['control-md']" @click="model = false">
+        <SecondaryButton @click="model = false">
           {{ common.actions.cancel }}
-        </v-btn>
-        <v-btn :color="tone" :height="size['control-md']" :disabled="disabled" @click="emit('confirm')">
+        </SecondaryButton>
+        <v-btn :color="tone" :disabled="disabled" @click="emit('confirm')">
           {{ confirmText }}
         </v-btn>
       </div>

@@ -4,6 +4,7 @@
 import { computed, ref, watch } from "vue";
 import { epaymentText } from "@/content/epayment.js";
 import { formatDate } from "@/utils/format.js";
+import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   id: { type: String, required: true },
@@ -53,7 +54,7 @@ const rules = computed(() => (props.required && !props.setAt ? [(v) => !!v || pr
       hide-details="auto"
       prepend-inner-icon="fas fa-lock"
     />
-    <v-btn v-if="!readonly && setAt" variant="text" color="primary" size="small" class="mt-1 px-2" @click="replacing ? cancel() : (replacing = true)">
+    <v-btn v-if="!readonly && setAt" variant="text" color="primary" :height="size['control-sm']" class="mt-1 px-2" @click="replacing ? cancel() : (replacing = true)">
       {{ replacing ? t.cancelReplace : t.replace }}
     </v-btn>
   </div>

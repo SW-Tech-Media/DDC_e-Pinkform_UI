@@ -15,6 +15,10 @@ import EmptyState from "@/components/EmptyState.vue";
 import { screens } from "@/router/screens.js";
 import { torTrace, torTraceSource } from "@/mocks/tor-trace.js";
 import { torTraceText as t } from "@/content/tor-trace.js";
+import { staff } from "@/mocks/users.js";
+import { useSessionStore } from "@/stores/session.js";
+
+const session = useSessionStore();
 
 // B-08 (ยกเลิกการอนุมัติ) อยู่ในหน้า B-06 · P-04 มี 2 route ใช้หน้ารายการข่าว
 const CODE_ALIASES = { "B-08": "B-06" };
@@ -23,7 +27,12 @@ for (const x of screens) {
   for (const code of x.code.split(" / ")) screenByCode[code] ??= x;
 }
 const screenOf = (code) => screenByCode[CODE_ALIASES[code] ?? code];
-const target = (x) => ({ name: x.name, params: x.example ?? {} });
+// หน้าหลังบ้านต้องเข้าสู่ระบบ — ลิงก์จากหน้าเสริมเข้าสู่ระบบเป็น superadmin อัตโนมัติ (?as=, เฉพาะโหมด mock)
+// หน้า PIN ต้องผ่านขั้นรหัสผ่านก่อน (ไม่มีบัญชีที่รอยืนยัน = กลับหน้าเข้าสู่ระบบ) — ลิงก์จากหน้าเสริมตั้งบัญชีทดสอบ somrudee.j ให้ก่อนเปิด
+const prepare = (name) => {
+  if (name === "admin-pin") session.startLogin(staff.somrudee.username);
+};
+const target = (x) => ({ name: x.name, params: x.example ?? {}, ...(x.group === "admin" ? { query: { as: "superadmin" } } : {}) });
 
 const mode = ref("tor");
 const search = ref("");
@@ -158,6 +167,7 @@ const statusCounts = (items) =>
                 :to="target(screenOf(code))"
                 class="screen-link"
                 :title="t.open"
+                @click="prepare(screenOf(code).name)"
               >
                 <span class="pf-type-caption-strong text-text-link">{{ code }}</span>
                 <span class="pf-type-caption text-text-tertiary ms-1">{{ screenOf(code).path }}</span>
@@ -189,7 +199,7 @@ const statusCounts = (items) =>
                 <StatusBadge v-for="s in statusCounts(g.items)" :key="s.key" :tone="t.statuses[s.key].tone">
                   {{ t.statuses[s.key].label }} {{ s.n }}
                 </StatusBadge>
-                <v-btn v-if="g.to" :to="g.to" size="small" variant="text" color="primary" append-icon="fas fa-arrow-right" @click.stop>
+                <v-btn v-if="g.to" :to="g.to" size="small" variant="text" color="primary" append-icon="fas fa-arrow-right" @click.stop="prepare(g.to.name)">
                   {{ t.open }}
                 </v-btn>
               </div>

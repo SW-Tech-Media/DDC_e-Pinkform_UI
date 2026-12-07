@@ -1,6 +1,8 @@
 <script setup>
 // D17 · Admin / PKI Certificates – Expiring (B-18) — Figma node 22:5813
-import { computed, reactive, ref } from "vue";
+// query: ?env=test = ใบรับรองของระบบทดสอบ (ค่าเริ่มต้น production ไม่ต้องใส่)
+import { computed, onBeforeUnmount, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import KpiCard from "@/components/KpiCard.vue";
@@ -18,20 +20,29 @@ import CertImportDialog from "@/components/pki/CertImportDialog.vue";
 import { daysBetween, addDays } from "@/components/outbreak/outbreak-utils.js";
 import { pkiText as t } from "@/content/pki.js";
 import { common } from "@/content/common.js";
-import { agents, certCategories, certificates, lastAlertAt, nearExpiryDays, pkiToday } from "@/mocks/pki.js";
-import { formatDate, formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
-import { useSessionStore } from "@/stores/session.js";
+import { agents, certCategories, certificates, lastAlertAt, nearExpiryDays, pkiEnvs, pkiToday } from "@/mocks/pki.js";
+import { formatDate, formatDateTime, formatDateTimeSec, nowThaiIso } from "@/utils/format.js";
 
-useSessionStore().signInAs("thanakorn");
+const route = useRoute();
+const router = useRouter();
 
 const snack = reactive({ show: false, text: "" });
 const notify = (text) => Object.assign(snack, { show: true, text });
 
+// ---------- สภาพแวดล้อม (Production / Test) — ตาราง KPI แท็บ และ Agent แสดงตามที่เลือก · เก็บใน ?env=test ----------
+const env = ref(route.query.env === "test" ? "test" : "production");
+const switchEnv = (value) => {
+  if (value === env.value) return;
+  env.value = value;
+  router.replace({ query: { ...route.query, env: value === "production" ? undefined : value } });
+  notify(t.env.switched(t.env[value]));
+};
+const envAgents = computed(() => agents.filter((a) => a.env === env.value));
+
 // ---------- ใบรับรอง ----------
 const list = ref(certificates.map((c) => ({ ...c })));
 const rows = computed(() =>
-  list.value.map((c) => {
+  list.value.filter((c) => c.env === env.value).map((c) => {
     const daysLeft = daysBetween(pkiToday, c.expiresOn);
     return { ...c, daysLeft, status: daysLeft <= 0 ? "expired" : daysLeft <= nearExpiryDays ? "near" : "active" };
   })
@@ -39,12 +50,13 @@ const rows = computed(() =>
 const near = computed(() => rows.value.filter((c) => c.status === "near"));
 const rowClass = (c) => (c.status === "near" ? "pf-row-highlight" : "");
 const statusTone = { active: "success", near: "warning", expired: "danger" };
+const ocspTone = { good: "success", revoked: "danger", unknown: "warning" };
 
 const kpis = computed(() => [
   { key: "active", icon: "fas fa-shield-halved", tone: "green", label: t.kpis.active, value: rows.value.filter((c) => c.status !== "expired").length },
   { key: "near", icon: "far fa-clock", tone: "amber", label: t.kpis.near(nearExpiryDays), value: near.value.length },
   { key: "expired", icon: "fas fa-triangle-exclamation", tone: "red", label: t.kpis.expired, value: rows.value.filter((c) => c.status === "expired").length },
-  { key: "agents", icon: "fas fa-server", tone: "teal", label: t.kpis.connected, value: `${agents.filter((a) => a.online).length} / ${agents.length}` },
+  { key: "agents", icon: "fas fa-server", tone: "teal", label: t.kpis.connected, value: `${envAgents.value.filter((a) => a.online).length} / ${envAgents.value.length}` },
 ]);
 
 const tab = ref("all");
@@ -65,11 +77,13 @@ const alertBody = computed(() => {
 });
 
 // ---------- ดูรายละเอียด / ตรวจใหม่ ----------
-const detail = reactive({ open: false, cert: null });
-const openDetail = (c) => Object.assign(detail, { open: true, cert: c });
+// เก็บ id แล้วหาแถวจาก rows ทุกครั้ง — เวลาตรวจล่าสุดในรายละเอียดอัปเดตทันทีหลังตรวจ OCSP
+const detail = reactive({ open: false, id: null });
+const detailCert = computed(() => rows.value.find((c) => c.id === detail.id) ?? null);
+const openDetail = (c) => Object.assign(detail, { open: true, id: c.id });
 const f = t.detail.fields;
 const detailItems = computed(() => {
-  const c = detail.cert;
+  const c = detailCert.value;
   if (!c) return [];
   return [
     { label: f.subject, value: c.subject },
@@ -79,12 +93,31 @@ const detailItems = computed(() => {
     { label: f.validFrom, value: formatDate(c.validFrom) },
     { label: f.expiresOn, value: formatDate(c.expiresOn) },
     { label: f.daysLeft, value: t.detail.days(c.daysLeft), status: c.status },
-    { label: f.ocsp, value: t.ocsp[c.ocsp], ocsp: true },
+    { label: f.ocsp, value: t.ocsp[c.ocsp], ocsp: c.ocsp },
+    { label: f.checkedAt, value: formatDateTimeSec(c.checkedAt) },
     { label: f.keyUsage, value: c.keyUsage },
     { label: f.fingerprint, value: c.fingerprint },
   ];
 });
-const recheck = (c) => notify(t.rechecked(c.subject));
+// ตรวจสถานะผ่าน OCSP ใหม่ — แสดง loading ราว 1 วินาที แล้วอัปเดตเวลาตรวจล่าสุด สถานะตามข้อมูลของแถวนั้น (ไม่ตายตัวว่า Good)
+// ชั่วคราวจนกว่าจะมี API: backend / Certificate Agent ถาม OCSP Responder จริงแล้วคืนสถานะ
+const checking = ref([]); // id ที่กำลังตรวจ
+const timers = new Set();
+const isChecking = (c) => !!c && checking.value.includes(c.id);
+const recheck = (c) => {
+  if (!c || isChecking(c)) return;
+  checking.value = [...checking.value, c.id];
+  const timer = setTimeout(() => {
+    timers.delete(timer);
+    checking.value = checking.value.filter((id) => id !== c.id);
+    const target = list.value.find((x) => x.id === c.id);
+    if (!target) return;
+    target.checkedAt = nowThaiIso();
+    notify(t.rechecked(target.subject.replace(/^CN=/, ""), t.ocsp[target.ocsp]));
+  }, 1000);
+  timers.add(timer);
+};
+onBeforeUnmount(() => timers.forEach(clearTimeout));
 
 // ---------- นำเข้า / สภาพแวดล้อม / ตั้งค่า ----------
 const importOpen = ref(false);
@@ -93,6 +126,8 @@ const importCert = ({ cn, category }) => {
   const hex = (n) => n.toString(16).toUpperCase().padStart(2, "0");
   list.value.push({
     id,
+    env: env.value,
+    checkedAt: nowThaiIso(),
     subject: `CN=${cn}`,
     type: t.importDialog.typeLabel[category],
     category,
@@ -107,12 +142,6 @@ const importCert = ({ cn, category }) => {
   tab.value = "all";
   notify(t.importDialog.imported(cn));
 };
-
-const env = ref("test");
-const switchEnv = (value) => {
-  env.value = value;
-  notify(t.env.switched(t.env[value]));
-};
 </script>
 
 <template>
@@ -121,11 +150,13 @@ const switchEnv = (value) => {
       <template #actions>
         <v-menu>
           <template #activator="{ props }">
-            <SecondaryButton v-bind="props" append-icon="fas fa-chevron-down">{{ t.env[env] }}</SecondaryButton>
+            <SecondaryButton v-bind="props" append-icon="fas fa-chevron-down" :aria-label="t.env.menuAria(t.env[env])">
+              {{ t.env[env] }}
+            </SecondaryButton>
           </template>
           <v-list density="compact">
             <v-list-item
-              v-for="key in ['test', 'production']"
+              v-for="key in pkiEnvs"
               :key="key"
               :title="t.env[key]"
               :active="env === key"
@@ -134,11 +165,13 @@ const switchEnv = (value) => {
             />
           </v-list>
         </v-menu>
-        <v-btn color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="importOpen = true">
+        <v-btn color="primary" prepend-icon="fas fa-plus" @click="importOpen = true">
           {{ t.import }}
         </v-btn>
       </template>
     </PageHeader>
+
+    <AlertBox v-if="env === 'test'" tone="info" icon="fas fa-flask" class="mb-6">{{ t.env.testNotice }}</AlertBox>
 
     <v-row class="mb-2">
       <v-col v-for="k in kpis" :key="k.key" cols="12" sm="6" lg="3">
@@ -159,7 +192,7 @@ const switchEnv = (value) => {
         </template>
         <template #item.expiresOn="{ item }">{{ formatDate(item.expiresOn) }}</template>
         <template #item.ocsp="{ item }">
-          <StatusBadge :tone="item.ocsp === 'good' ? 'success' : 'danger'" dot>{{ t.ocsp[item.ocsp] }}</StatusBadge>
+          <StatusBadge :tone="ocspTone[item.ocsp]" dot>{{ t.ocsp[item.ocsp] }}</StatusBadge>
         </template>
         <template #item.status="{ item }">
           <StatusBadge :tone="statusTone[item.status]" dot>{{ t.status[item.status] }}</StatusBadge>
@@ -167,7 +200,12 @@ const switchEnv = (value) => {
         <template #item.actions="{ item }">
           <div class="d-flex justify-center ga-2">
             <TableIconButton icon="far fa-eye" :label="t.view" @click="openDetail(item)" />
-            <TableIconButton icon="fas fa-arrows-rotate" :label="t.recheck" @click="recheck(item)" />
+            <TableIconButton
+              :icon="isChecking(item) ? 'fas fa-hourglass-half' : 'fas fa-arrows-rotate'"
+              :label="isChecking(item) ? t.checking : t.recheck"
+              :disabled="isChecking(item)"
+              @click="recheck(item)"
+            />
           </div>
         </template>
       </AppDataTable>
@@ -181,23 +219,28 @@ const switchEnv = (value) => {
         <AlertSettingsForm @saved="notify(t.settings.saved)" />
       </v-col>
       <v-col cols="12" lg="5">
-        <AgentList :agents="agents" />
+        <AgentList :agents="envAgents" />
       </v-col>
     </v-row>
 
-    <AppDialog v-model="detail.open" :title="t.detail.title" :subtitle="detail.cert?.subject">
+    <AppDialog v-model="detail.open" :title="t.detail.title" :subtitle="detailCert?.subject">
       <KeyValueList :items="detailItems" :columns="2">
         <template #value="{ item }">
-          <StatusBadge v-if="item.ocsp" tone="success" dot>{{ item.value }}</StatusBadge>
+          <StatusBadge v-if="item.ocsp" :tone="ocspTone[item.ocsp]" dot>{{ item.value }}</StatusBadge>
           <StatusBadge v-else-if="item.status" :tone="statusTone[item.status]" dot>{{ item.value }}</StatusBadge>
           <span v-else class="value">{{ item.value }}</span>
         </template>
       </KeyValueList>
       <template #actions>
-        <SecondaryButton prepend-icon="fas fa-arrows-rotate" :height="size['control-md']" @click="recheck(detail.cert)">
+        <SecondaryButton
+          prepend-icon="fas fa-arrows-rotate"
+          :loading="isChecking(detailCert)"
+          :disabled="!detailCert"
+          @click="recheck(detailCert)"
+        >
           {{ t.recheck }}
         </SecondaryButton>
-        <v-btn color="primary" :height="size['control-md']" @click="detail.open = false">{{ common.actions.close }}</v-btn>
+        <v-btn color="primary" @click="detail.open = false">{{ common.actions.close }}</v-btn>
       </template>
     </AppDialog>
 

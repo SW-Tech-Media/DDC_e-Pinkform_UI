@@ -32,7 +32,7 @@ const homeExtra = {
     ],
     attachments: [
       { name: "กำหนดการประชุมเชิงปฏิบัติการ.pdf", size: "198 KB" },
-      { name: "แบบตอบรับเข้าร่วมประชุม.docx", size: "54 KB" },
+      { name: "แบบตอบรับเข้าร่วมประชุม.pdf", size: "54 KB" },
     ],
   },
 };
@@ -269,9 +269,10 @@ export const legalDocuments = [
   },
 ];
 
+// ช่องทางติดต่อทั่วไป — ค่าเดียวกับ footer (PortalFooter / content/navigation.js)
 export const lawsContact = [
-  { icon: "fas fa-phone", label: "0 2590 3196" },
-  { icon: "far fa-envelope", label: "pinkforms@ddc.mail.go.th" },
+  { icon: "fas fa-phone", label: "สายด่วนกรมควบคุมโรค 1422", href: "tel:1422" },
+  { icon: "far fa-envelope", label: "saraban@ddc.mail.go.th", href: "mailto:saraban@ddc.mail.go.th" },
 ];
 
 // ---------- P-07 · นโยบาย ----------

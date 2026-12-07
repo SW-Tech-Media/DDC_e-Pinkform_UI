@@ -1,4 +1,5 @@
 // ข้อความหน้า B-25 · ส่งข้อมูลระบบงานภายใน DDC (เสนอเพิ่ม — TOR 7.8.38, 8.3)
+import { formatNumber } from "@/utils/format.js";
 
 export const backofficeSyncText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "ส่งข้อมูลระบบงานภายใน DDC" }],
@@ -8,8 +9,13 @@ export const backofficeSyncText = {
     resendFailed: "ส่งซ้ำรายการผิดพลาด",
     resentFailed: (n) => `ส่งซ้ำ ${n} รายการ สำเร็จทั้งหมด`,
     nothingToResend: "ไม่มีรายการที่ต้องส่งซ้ำ",
-    exportLog: "ส่งออก Log",
-    exported: (n) => `ส่งออก Log การส่งข้อมูล ${n} รายการแล้ว (จำลอง)`,
+    exportLog: "ส่งออก Log (CSV)",
+    exported: (n) => `ส่งออก Log การส่งข้อมูล ${formatNumber(n)} รายการแล้ว`,
+  },
+  // ไฟล์ส่งออก Log (E20) — ส่งข้อมูลระบบงานภายใน_Log_<พ.ศ.-MM-DD>.csv · คอลัมน์ตามตาราง (ไม่รวมจัดการ)
+  csv: {
+    file: "ส่งข้อมูลระบบงานภายใน_Log",
+    headers: ["เวลา", "ประเภท", "เลขที่เอกสาร", "Reference No.", "สถานะ", "ส่งแล้ว (ครั้ง)", "ข้อความผลลัพธ์"],
   },
   kpis: {
     sent: "ส่งวันนี้",
@@ -45,7 +51,7 @@ export const backofficeSyncText = {
     { title: "เวลา", key: "at" },
     { title: "ประเภท", key: "docType" },
     { title: "เลขที่เอกสาร", key: "docNo" },
-    { title: "Reference No.", key: "reference" },
+    { title: "เลขที่อ้างอิง", key: "reference" },
     { title: "สถานะ", key: "status" },
     { title: "ส่งแล้ว (ครั้ง)", key: "attempts", align: "center" },
     { title: "ข้อความผลลัพธ์", key: "message", sortable: false },

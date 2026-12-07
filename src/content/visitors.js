@@ -1,13 +1,15 @@
 // ข้อความหน้า B-20 · รายงานผู้เข้าชมเว็บไซต์ — TOR 4.1.13 (Figma ยังไม่มี — ออกแบบตามสไตล์ D03/D13)
 import { formatNumber } from "@/utils/format.js";
+import { common } from "@/content/common.js";
 
 export const visitorsText = {
   breadcrumb: [{ title: "รายงาน" }, { title: "รายงานผู้เข้าชมเว็บไซต์" }],
   title: "รายงานผู้เข้าชมเว็บไซต์",
   description: "สถิติการเข้าชมเว็บไซต์ประชาสัมพันธ์ DDC e-Pinkforms จากตัวนับผู้เข้าชม (นับเฉพาะผู้ที่ยอมรับคุกกี้สถิติ)",
-  exportCsv: "ส่งออก CSV",
-  exported: "ส่งออกรายงานผู้เข้าชมแล้ว",
-  csvFile: (mode) => `visitors-${mode}.csv`,
+  exportCsv: common.actions.exportCsv,
+  // modeLabel = "รายวัน" | "รายเดือน" (chart.modes)
+  exported: (modeLabel, n) => common.feedback.exported(`รายงานผู้เข้าชม${modeLabel}`, n),
+  csvFile: (modeLabel, stamp) => `ผู้เข้าชมเว็บไซต์_${modeLabel}_${stamp}.csv`,
   csvHeaders: (mode) => [mode === "daily" ? "วันที่" : "เดือน", "จำนวนครั้งที่เข้าชม", "ผู้เข้าชมไม่ซ้ำ"],
 
   kpi: {
@@ -54,6 +56,6 @@ export const visitorsText = {
       tablet: { label: "แท็บเล็ต (Tablet)", icon: "fas fa-tablet-screen-button" },
     },
     visits: (n) => `${formatNumber(n)} ครั้ง`,
-    note: "นับจากผู้เข้าชมที่ยอมรับคุกกี้สถิติตามนโยบายคุกกี้ (TOR 4.1.14)",
+    note: "นับจากผู้เข้าชมที่ยอมรับคุกกี้สถิติตามนโยบายคุกกี้",
   },
 };

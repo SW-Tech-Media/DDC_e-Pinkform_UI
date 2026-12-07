@@ -1,4 +1,5 @@
 // ข้อความหน้า B-23 · ตั้งค่า CPA / การเชื่อมต่อ ebMS (เสนอเพิ่ม — TOR 4.6.1 (1), 8.6)
+import { escapeXml as x } from "@/utils/download.js";
 
 export const cpaText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "ตั้งค่า CPA / การเชื่อมต่อ ebMS" }],
@@ -7,8 +8,52 @@ export const cpaText = {
   actions: {
     monitor: "ติดตามข้อความ ebXML",
     import: "นำเข้า CPA (XML)",
-    imported: "นำเข้าไฟล์ CPA แล้ว · รอตรวจสอบ (จำลอง)",
     testAll: "ทดสอบทั้งหมด",
+  },
+  // เปิดจากหน้า B-17 (?id=<CPA ID>) แต่ไม่พบ CPA นั้น
+  notFound: (id) => `ไม่พบ CPA ${id} ในระบบ`,
+  // Dialog นำเข้า CPA จากไฟล์ XML (E21)
+  importDialog: {
+    title: "นำเข้า CPA",
+    subtitle: "ไฟล์ Collaboration Protocol Agreement (CPA 2.0) ที่ได้รับจาก Partner",
+    file: "ไฟล์ CPA (.xml)",
+    filePlaceholder: "เลือกไฟล์ .xml",
+    reading: "กำลังอ่านไฟล์...",
+    fileInvalid: "ไฟล์ต้องเป็น .xml ขนาดไม่เกิน 1 MB",
+    notCpa: "ไฟล์นี้ไม่ใช่ CPA ที่ถูกต้อง (ไม่พบ cpaid หรือ PartyId)",
+    summaryTitle: "ข้อมูลจากไฟล์",
+    cpaId: "CPA ID",
+    partyId: "PartyId ของ Partner",
+    endpoint: "Endpoint",
+    version: "เวอร์ชันในไฟล์",
+    actions: "Action",
+    none: "–",
+    asNewVersion: (id, from, to) => `มี ${id} อยู่แล้ว · ระบบจะเพิ่มเป็นเวอร์ชัน ${to} (จากเวอร์ชัน ${from}) และบันทึกในประวัติ`,
+    asNew: (id) => `${id} เป็น CPA ใหม่ · ระบบจะเพิ่มรายการใหม่`,
+    // ตรวจค่าในไฟล์ด้วยกฎเดียวกับฟอร์มแก้ไข CPA — ไม่ผ่าน = นำเข้าไม่ได้ (แสดงในช่องไฟล์)
+    invalid: {
+      endpointRequired: "ไฟล์ไม่ระบุ Endpoint ของ Partner",
+      endpointHttps: "Endpoint ในไฟล์ต้องขึ้นต้นด้วย https:// จึงนำเข้าได้",
+      retries: "จำนวนครั้งสูงสุด (Retries) ในไฟล์ต้องมากกว่า 0",
+      interval: "ช่วงห่างการส่งซ้ำ (RetryInterval) ในไฟล์ต้องมากกว่า 0",
+      timeout: "Timeout (PersistDuration) ในไฟล์ต้องมากกว่า 0",
+    },
+    changesTitle: "ค่าที่จะเปลี่ยน",
+    newTitle: "ค่าจากไฟล์",
+    noChanges: "ค่าการเชื่อมต่อในไฟล์ตรงกับค่าปัจจุบัน (เปลี่ยนเฉพาะเวอร์ชัน)",
+    headers: [
+      { title: "ฟิลด์", key: "label", sortable: false },
+      { title: "ค่าเดิม", key: "before", sortable: false },
+      { title: "ค่าใหม่", key: "after", sortable: false },
+    ],
+    on: "เปิด",
+    off: "ปิด",
+    weakenedTitle: "ไฟล์นี้ลดระดับความปลอดภัยของการรับส่ง",
+    weakened: (list) => `ไฟล์ปิด${list} ข้อความที่รับส่งกับ Partner นี้จะไม่ได้รับการป้องกันตามมาตรฐาน กรุณาตรวจสอบกับ Partner ก่อนนำเข้า`,
+    statusNote: 'CPA ที่นำเข้าจะอยู่ในสถานะ "ทดสอบ" จนกว่าจะทดสอบการเชื่อมต่อและเปิดใช้งาน',
+    submit: "นำเข้า",
+    historyNote: (file) => `นำเข้าจากไฟล์ ${file}`,
+    done: (file, id) => `นำเข้า ${file} แล้ว · ${id} อยู่ในสถานะ "ทดสอบ" กรุณาทดสอบการเชื่อมต่อก่อนเปิดใช้งาน`,
   },
   kpis: {
     total: "CPA ทั้งหมด",
@@ -20,7 +65,7 @@ export const cpaText = {
   filters: { search: "CPA ID / Partner / PartyId...", allStatuses: "ทุกสถานะ" },
   headers: [
     { title: "CPA ID", key: "id" },
-    { title: "Partner", key: "partner" },
+    { title: "คู่ค้า (Partner)", key: "partner" },
     { title: "PartyId", key: "partyId" },
     { title: "Service / Action", key: "service" },
     { title: "เวอร์ชัน", key: "version" },
@@ -84,6 +129,8 @@ export const cpaText = {
     subtitle: (id, v) => `${id} · เวอร์ชัน ${v}`,
     copy: "คัดลอก XML",
     copied: "คัดลอก XML แล้ว",
+    // ไฟล์ดาวน์โหลด — <CPA ID>_v<เวอร์ชัน>.xml
+    file: (id, v) => `${id}_v${v}.xml`,
   },
   historyDialog: {
     title: "ประวัติการเปลี่ยนเวอร์ชัน",
@@ -98,21 +145,22 @@ export const cpaText = {
   testedAll: (ok, total) => `ทดสอบการเชื่อมต่อ ${total} CPA · สำเร็จ ${ok} รายการ`,
 };
 
-// สร้างบรรทัด XML ของ CPA (CPA 2.0) สำหรับ CodeViewer — accent = แท็กหลัก
+// สร้างบรรทัด XML ของ CPA (CPA 2.0) สำหรับ CodeViewer / คัดลอก / ดาวน์โหลด — accent = แท็กหลัก · ค่าทุกช่อง escape แล้ว
+// ไฟล์ที่ดาวน์โหลดจากรูปแบบนี้นำเข้ากลับได้ด้วย "นำเข้า CPA (XML)" (components/cpa/cpa-utils.js → parseCpaXml)
 export const buildCpaXml = (c, ownPartyId) => [
   { text: '<?xml version="1.0" encoding="UTF-8"?>' },
-  { text: `<tp:CollaborationProtocolAgreement tp:cpaid="${c.id}" tp:version="${c.version}">`, accent: true },
+  { text: `<tp:CollaborationProtocolAgreement xmlns:tp="http://www.oasis-open.org/committees/ebxml-cppa/schema/cpp-cpa-2_0.xsd" tp:cpaid="${x(c.id)}" tp:version="${x(c.version)}">`, accent: true },
   { text: `<tp:Status tp:value="${c.status === "active" ? "agreed" : "proposed"}"/>`, indent: 1 },
-  { text: `<tp:End>${c.validTo}T23:59:59+07:00</tp:End>`, indent: 1 },
+  { text: `<tp:End>${x(c.validTo)}T23:59:59+07:00</tp:End>`, indent: 1 },
   { text: "<tp:PartyInfo>", indent: 1, accent: true },
-  { text: `<tp:PartyId>${ownPartyId}</tp:PartyId>`, indent: 2 },
+  { text: `<tp:PartyId>${x(ownPartyId)}</tp:PartyId>`, indent: 2 },
   { text: "</tp:PartyInfo>", indent: 1, accent: true },
-  { text: "<tp:PartyInfo>", indent: 1, accent: true },
-  { text: `<tp:PartyId>${c.partyId}</tp:PartyId>`, indent: 2 },
-  { text: `<tp:Certificate tp:certId="${c.certificate}"/>`, indent: 2 },
-  { text: `<tp:Service>${c.service}</tp:Service>`, indent: 2 },
-  ...c.actions.map((a) => ({ text: `<tp:ThisPartyActionBinding tp:action="${a}"/>`, indent: 2 })),
-  { text: `<tp:Endpoint tp:uri="${c.endpoint}" tp:type="allPurpose"/>`, indent: 2 },
+  { text: `<tp:PartyInfo tp:partyName="${x(c.partner)}">`, indent: 1, accent: true },
+  { text: `<tp:PartyId>${x(c.partyId)}</tp:PartyId>`, indent: 2 },
+  { text: `<tp:Certificate tp:certId="${x(c.certificate)}"/>`, indent: 2 },
+  { text: `<tp:Service>${x(c.service)}</tp:Service>`, indent: 2 },
+  ...c.actions.map((a) => ({ text: `<tp:ThisPartyActionBinding tp:action="${x(a)}"/>`, indent: 2 })),
+  { text: `<tp:Endpoint tp:uri="${x(c.endpoint)}" tp:type="allPurpose"/>`, indent: 2 },
   { text: "</tp:PartyInfo>", indent: 1, accent: true },
   { text: "<tp:DocExchange>", indent: 1, accent: true },
   { text: `<tp:ebXMLSenderBinding tp:version="2.0">`, indent: 2 },

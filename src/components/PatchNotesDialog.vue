@@ -2,6 +2,7 @@
 // Dialog แสดง Patch Notes ทุกเวอร์ชัน (เวอร์ชันล่าสุดเปิดไว้ก่อน)
 import { ref } from "vue";
 import StatusBadge from "./StatusBadge.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { changeTypes, patchNotes, patchNotesText } from "@/content/patch-notes.js";
 import { formatThaiDate } from "@/utils/format.js";
 import { useFocusReturn } from "@/utils/focus-return.js";
@@ -64,7 +65,7 @@ useFocusReturn(open);
 
       <v-divider color="border-default" class="border-opacity-100" />
       <div class="d-flex justify-end pa-4">
-        <v-btn variant="outlined" color="secondary" @click="open = false">{{ patchNotesText.close }}</v-btn>
+        <SecondaryButton @click="open = false">{{ patchNotesText.close }}</SecondaryButton>
       </div>
     </v-card>
   </v-dialog>

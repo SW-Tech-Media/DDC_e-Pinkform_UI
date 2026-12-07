@@ -1,7 +1,7 @@
 <script setup>
 // B-01.5 · ลืมรหัสผ่าน / ตั้งรหัสผ่านใหม่ (เสนอเพิ่ม — Flow 4 ขั้นที่ 1 · TOR 4.1.11) — ยังไม่มีใน Figma ใช้สไตล์ D04 – D06 และรูปแบบเดียวกับ B-01.4
 // ขั้น: 0 ระบุบัญชี → 1 ส่งลิงก์ทางอีเมล (อายุ 30 นาที) → 2 ตั้งรหัสผ่านใหม่ตามนโยบาย → 3 สำเร็จ
-// query ?step=0..3 สำหรับเปิดดูแต่ละขั้น · ชื่อผู้ใช้ "offline.demo" = ระบบขัดข้อง · บัญชีที่ถูกระงับ (ผิดครบ 5 ครั้งที่ B-01) ขอรีเซ็ตไม่ได้
+// query ?step=0..3 สำหรับเปิดดูแต่ละขั้น (ขั้นตั้งรหัสผ่านใหม่เปิดจากลิงก์ในอีเมลเท่านั้น — /prototype ใช้ ?step=2 แทน) · ชื่อผู้ใช้ "offline.demo" = ระบบขัดข้อง · บัญชีที่ถูกระงับ (ผิดครบ 5 ครั้งที่ B-01) ขอรีเซ็ตไม่ได้
 // ความปลอดภัย: ขั้น 1 ตอบเหมือนกันทุกบัญชี (ไม่บอกว่าบัญชีมีอยู่หรือไม่) · PIN เดิมไม่เปลี่ยน — เข้าสู่ระบบยังต้องผ่าน 2FA
 // นโยบายรหัสผ่าน / อายุลิงก์ เป็นสมมติฐานรอ Q-20
 import { computed, onBeforeUnmount, ref, watch } from "vue";
@@ -77,10 +77,6 @@ const resend = async () => {
 const changeAccount = () => {
   resent.value = false;
   step.value = 0;
-};
-const openLink = () => {
-  clearInterval(timer);
-  step.value = 2;
 };
 watch(step, (s) => (s === 1 ? startTimer() : clearInterval(timer)), { immediate: true });
 onBeforeUnmount(() => clearInterval(timer));
@@ -173,23 +169,7 @@ const goLogin = () => {
         <span aria-live="polite">{{ expired ? t.sent.expired : t.sent.expiresIn(mmss) }}</span>
       </AlertBox>
 
-      <div class="pf-bordered rounded-lg bg-bg-surface-muted pa-4 mb-6">
-        <div class="pf-type-caption text-text-tertiary">{{ t.sent.emailPreview.from }}</div>
-        <div class="pf-type-body-sm-strong text-text-primary mt-1">{{ t.sent.emailPreview.subject }}</div>
-      </div>
-
-      <v-btn
-        color="bg-bg-inverse"
-        :height="size['control-lg']"
-        :disabled="expired"
-        block
-        prepend-icon="fas fa-arrow-up-right-from-square"
-        class="pf-type-label-lg submit"
-        @click="openLink"
-      >
-        {{ t.sent.open }}
-      </v-btn>
-      <div class="d-flex flex-wrap ga-3 mt-3">
+      <div class="d-flex flex-wrap ga-3">
         <SecondaryButton icon="fas fa-rotate" class="flex-grow-1" @click="resend">{{ t.sent.resend }}</SecondaryButton>
         <SecondaryButton icon="far fa-user" class="flex-grow-1" @click="changeAccount">{{ t.sent.change }}</SecondaryButton>
       </div>
@@ -228,8 +208,7 @@ const goLogin = () => {
         />
 
         <PinRuleList :rules="rules" class="mb-3" />
-        <p class="pf-type-caption text-text-tertiary mb-1">{{ t.reset.historyNote }}</p>
-        <p class="pf-type-caption text-text-tertiary mb-5">{{ t.reset.demoHint(authMock.recentPasswords) }}</p>
+        <p class="pf-type-caption text-text-tertiary mb-5">{{ t.reset.historyNote }}</p>
 
         <v-btn
           type="submit"

@@ -30,10 +30,12 @@ import {
   operators,
   thnswPending,
 } from "@/mocks/operators.js";
-import { size } from "@/design/tokens.js";
-import { formatNumber } from "@/utils/format.js";
+import { formatDate, formatNumber } from "@/utils/format.js";
 import { nowThaiIso } from "@/utils/clock.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { useSessionStore } from "@/stores/session.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const route = useRoute();
 const session = useSessionStore();
@@ -116,6 +118,30 @@ const logChange = (o, field, from, to) =>
     to,
     by: session.user?.name ?? t.historyBy,
   });
+
+// ---------- ส่งออก CSV: ผู้ประกอบการในทะเบียนทุกแถวที่ตรงตัวกรอง (ไม่ใช่เฉพาะหน้าที่แสดง) ----------
+// ชั่วคราวจนกว่าจะมี API: backend สร้างไฟล์และบันทึก Audit เอง (TOR 4.1.15)
+const exportCsv = () => {
+  const h = t.export.headers;
+  const file = `${t.export.file}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    [h.taxId, h.branch, h.nameTh, h.nameEn, h.type, h.service, h.nswId, h.access, h.lastRequest],
+    operatorRows.value.map((o) => [
+      o.taxId,
+      o.branch,
+      o.nameTh,
+      o.nameEn,
+      operatorTypes[o.type].label,
+      operatorServices[o.service].label,
+      o.nswId,
+      operatorAccess[o.access].label,
+      o.lastRequestAt ? formatDate(o.lastRequestAt) : "",
+    ])
+  );
+  useAuditStore().record("operators", "export", file);
+  notify(t.toast.exported(operatorRows.value.length));
+};
 
 // ---------- ดู / เพิ่ม / แก้ไข / ลบ ----------
 const viewing = ref(null);
@@ -203,10 +229,10 @@ const confirmDecision = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-download" :disabled="!operatorRows.length" @click="notify(t.toast.exported)">
-          {{ common.actions.exportExcel }}
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!operatorRows.length" @click="exportCsv">
+          {{ common.actions.exportCsv }}
         </SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="add">
+        <v-btn color="primary" prepend-icon="fas fa-plus" @click="add">
           {{ t.addOperator }}
         </v-btn>
       </template>
@@ -256,7 +282,7 @@ const confirmDecision = () => {
         <template #empty>
           <EmptyState :icon="t.empty.icon" :title="t.empty.title" :description="t.empty.description" class="operators__empty">
             <template v-if="isFiltered" #actions>
-              <SecondaryButton icon="fas fa-rotate" height="control-md" @click="reset">{{ t.empty.clear }}</SecondaryButton>
+              <SecondaryButton icon="fas fa-rotate" @click="reset">{{ t.empty.clear }}</SecondaryButton>
             </template>
           </EmptyState>
         </template>

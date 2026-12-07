@@ -4,6 +4,7 @@ import { ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import AlertBox from "@/components/AlertBox.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { pkiText } from "@/content/pki.js";
 import { common } from "@/content/common.js";
 
@@ -58,7 +59,7 @@ const submit = async () => {
       <AlertBox tone="info">{{ t.note }}</AlertBox>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-upload" @click="submit">{{ t.submit }}</v-btn>
     </template>
   </AppDialog>

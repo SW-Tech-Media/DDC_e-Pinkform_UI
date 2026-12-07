@@ -2,13 +2,14 @@
 
 โฟลเดอร์นี้เก็บผลงานของแต่ละบทบาท (agent ใน `.claude/agents/`) เพื่อให้ Prototype ต่อยอดเป็นระบบจริงได้ทั้ง frontend และ backend — ที่นี่เก็บเฉพาะสิ่งที่ทีม **ตัดสินใจและออกแบบต่อจากเอกสารต้นทาง**
 
-## ไฟล์ที่มีอยู่ตอนนี้ (30/10/2569)
+## ไฟล์ที่มีอยู่ตอนนี้ (07/12/2569)
 
 | ไฟล์ | เจ้าของ | เนื้อหา |
 | --- | --- | --- |
 | `README.md` | ทุกบทบาท | ไฟล์นี้ — โครงสร้าง แหล่งความจริง การประสานงาน ข้อตกลงร่วม |
-| `Traceability_TOR_Flow_Prototype.md` | business-analyst | Traceability TOR (F-001 – F-105, NF-01 – NF-57) ↔ Flow 4 – 11 ↔ หน้าจอ Prototype, รายการ Gap (G-xx), คำถามลูกค้า (Q-xx) — อัปเดตล่าสุดตาม **Prototype v0.3.6** (เดิมอยู่ที่ `docs/5_วิเคราะห์ความครบถ้วน/`) |
-| `requirements/epayment-settings.md` | business-analyst | Requirement เมนู **B-26 ตั้งค่า e-Payment** (เสนอเพิ่ม): การเชื่อมต่อธนาคาร, เลขแคตตาล็อก 3 ประเภท, ไฟล์กระทบยอดผ่าน SFTP, กติกาและการแจ้งเตือน — User story, ฟิลด์รายแท็บ, BR-EP-01 – 13, AC, mock, คำถาม Q-24 – Q-32 (04/12/2569) |
+| `Traceability_TOR_Flow_Prototype.md` | business-analyst | Traceability TOR (F-001 – F-105, NF-01 – NF-57) ↔ Flow 4 – 11 ↔ หน้าจอ Prototype, รายการ Gap (G-01 – G-30), คำถามลูกค้า (Q-01 – Q-41) — อัปเดตล่าสุดตาม **Prototype v0.3.13** (07/12/2569: TOR ครบ 84 / บางส่วน 14 / N/A 64 · Flow ครบ 56 / บางส่วน 4 / N/A 6) · เป็นต้นทางของหน้า `/tor-trace` (สร้าง `src/mocks/tor-trace.js` ด้วย `npm run tor-trace`) |
+| `requirements/epayment-settings.md` | business-analyst | Requirement เมนู **B-26 ตั้งค่า e-Payment** (เสนอเพิ่ม): การเชื่อมต่อธนาคาร, เลขแคตตาล็อก 3 ประเภท, ไฟล์กระทบยอดผ่าน SFTP, กติกาและการแจ้งเตือน — User story, ฟิลด์รายแท็บ, BR-EP-01 – 13, AC, mock, คำถาม Q-24 – Q-32 (04/12/2569 · 07/12/2569 ตัวอย่าง SSH fingerprint เป็นรูปแบบเต็ม `SHA256:` + Base64 43 ตัว ให้ตรงกับ `src/mocks/epayment.js`) |
+| `design/v0.3.13-production-look.md` | ux-ui-designer | Spec รอบ v0.3.13 "Production look": ตัดคำ จำลอง / สาธิต / Prototype ออกจากหน้าระบบ, พฤติกรรมปุ่มไฟล์ (ส่งออก CSV / พิมพ์ PDF / XML / OpenAPI / ไฟล์แนบ), login guard, หน้า 404, user card, มาตรฐานขนาด control และเกณฑ์ตรวจรับ QA |
 
 ## เอกสารต้นทาง (อยู่ที่ไหน)
 
@@ -21,7 +22,7 @@
 | ประวัติการเปลี่ยนแปลง Prototype | `../src/content/patch-notes.js` (ปุ่ม Patch Notes ในแอป) |
 | TOR v.4 (.docx), Flow (.drawio / .png), `Checklist_TOR_DDC_ePinkforms.xlsx`, `รายการหน้าจอ_DDC_ePinkforms.xlsx`, เอกสารสถาปัตยกรรม (.docx) | **ไม่อยู่ใน repo แล้ว** (ผู้ใช้ย้ายออก) — ขอจากผู้ใช้เมื่อต้องอ้างต้นฉบับ · ระหว่างนี้ใช้ `md/` และตารางใน `Traceability_TOR_Flow_Prototype.md` |
 
-## โครงสร้างที่วางไว้ (สร้างเมื่อเริ่มงานของบทบาทนั้น — ตอนนี้มีเฉพาะ `requirements/`)
+## โครงสร้างที่วางไว้ (สร้างเมื่อเริ่มงานของบทบาทนั้น — ตอนนี้มี `requirements/` และ `design/`)
 
 | โฟลเดอร์ | เจ้าของ | เนื้อหา |
 | --- | --- | --- |

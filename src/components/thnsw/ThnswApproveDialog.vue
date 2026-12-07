@@ -9,7 +9,6 @@ import SecondaryButton from "@/components/SecondaryButton.vue";
 import { thnswText as t } from "@/content/thnsw.js";
 import { common } from "@/content/common.js";
 import { operatorAccess, operatorServices, operatorTypes } from "@/mocks/operators.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   request: { type: Object, default: null },
@@ -59,8 +58,8 @@ const done = () => {
       <AlertBox tone="info">{{ t.approve.info }}</AlertBox>
     </div>
     <template #actions>
-      <SecondaryButton height="control-md" @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
-      <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-md']" @click="confirmOpen = true">
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
+      <v-btn color="primary" prepend-icon="fas fa-check" @click="confirmOpen = true">
         {{ t.approve.next }}
       </v-btn>
     </template>

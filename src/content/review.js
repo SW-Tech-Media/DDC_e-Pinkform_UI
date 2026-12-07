@@ -1,6 +1,7 @@
 // ข้อความหน้าจอ D10 พิจารณาคำขอใบรับรองฯ และ D11 Preview & Confirm (Modal)
 import { formatDate } from "@/utils/format.js";
 import { emailText } from "@/content/notifications.js";
+import { common } from "@/content/common.js";
 
 export const reviewText = {
   breadcrumb: { group: "งานบริการ", requests: "คำขอใบรับรองฯ" },
@@ -13,7 +14,7 @@ export const reviewText = {
   notFound: {
     title: "ไม่พบรายละเอียดคำขอฉบับเต็ม",
     description: (ref) => `ไม่พบคำขอเลขที่ ${ref} ในระบบ กรุณาตรวจสอบ Reference No. อีกครั้ง`,
-    example: "เปิดคำขอตัวอย่าง",
+    back: "กลับไปรายการคำขอ",
   },
 
   summary: {
@@ -40,7 +41,7 @@ export const reviewText = {
     companyNameTh: "ชื่อบริษัท (ไทย)",
     companyNameEn: "ชื่อบริษัท (Eng)",
     taxBranch: "เลขผู้เสียภาษี / สาขา",
-    brand: "Brandname",
+    brand: "ตราสินค้า",
     invoice: "Invoice No.",
     invoiceDate: "วันที่ Invoice",
     consigneeName: "ชื่อผู้รับ",
@@ -85,9 +86,14 @@ export const reviewText = {
     subtitle: "ไฟล์แนบที่ผู้ประกอบการส่งมาพร้อมคำขอผ่าน NSW",
     view: "ดูเอกสาร",
     download: "ดาวน์โหลด",
+    viewAria: (name) => `ดูเอกสาร ${name}`,
+    downloadAria: (name) => `ดาวน์โหลด ${name}`,
     uploadedAt: (at) => `แนบเมื่อ ${at}`,
-    previewNote: "ตัวอย่างเอกสารแนบ (Prototype ไม่มีไฟล์จริง)",
-    downloaded: (name) => `ดาวน์โหลด ${name} แล้ว (จำลอง)`,
+    loading: "กำลังเปิดไฟล์…",
+    previewUnsupported: "ไฟล์ประเภทนี้เปิดดูบนหน้าเว็บไม่ได้ กรุณาดาวน์โหลดเพื่อเปิดด้วยโปรแกรมในเครื่อง",
+    previewError: "เปิดไฟล์ไม่สำเร็จ กรุณาลองใหม่ หรือดาวน์โหลดไฟล์",
+    retry: "ลองใหม่",
+    downloaded: (name) => common.feedback.downloadStarted(name),
   },
 
   history: {
@@ -200,6 +206,7 @@ export const reviewText = {
     title: "Preview ใบรับรองฯ และยืนยันผลการพิจารณา",
     close: "ปิด",
     tabs: { cert: "ใบรับรองฯ (EN)", annexTh: "ใบแนบภาษาไทย", annexEn: "ใบแนบภาษาอังกฤษ" },
+    variantLabel: "เลือกเอกสารที่จะดู",
     page: (n, total) => `หน้า ${n} / ${total}`,
     confirmTitle: "ยืนยันการอนุมัติคำขอ",
     confirmDescription: "กรุณาตรวจสอบความถูกต้องของข้อมูลในใบรับรองฯ และใบแนบอีกครั้งก่อนยืนยัน",
@@ -281,7 +288,8 @@ export const reviewText = {
     division: "Division of General Communicable Diseases",
     divisionTh: "กองโรคติดต่อทั่วไป",
     watermark: "PREVIEW",
-    placeholderNo: "DDC-PF 69/XXXXXX",
+    // Preview ก่อนอนุมัติยังไม่มีเลขที่ — ระบบออกเลขตอนอนุมัติ (docs/design/v0.3.13-production-look.md ข้อ 10 P1)
+    pendingNo: "ออกเลขที่เมื่ออนุมัติ",
   },
 
   snack: { close: "ปิด" },

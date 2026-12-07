@@ -3,6 +3,7 @@
 import { computed } from "vue";
 import KeyValueList from "@/components/KeyValueList.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { operatorsText as t } from "@/content/operators.js";
 import { common } from "@/content/common.js";
 import { operatorAccess, operatorServices, operatorTypes } from "@/mocks/operators.js";
@@ -54,10 +55,10 @@ const items = computed(() => {
         </KeyValueList>
       </div>
       <div class="d-flex justify-end ga-3 px-6 py-4 pf-bordered-top">
-        <v-btn variant="outlined" color="secondary" :height="size['control-md']" @click="model = false">
+        <SecondaryButton @click="model = false">
           {{ common.actions.close }}
-        </v-btn>
-        <v-btn color="primary" prepend-icon="fas fa-pen" :height="size['control-md']" @click="emit('edit', operator)">
+        </SecondaryButton>
+        <v-btn color="primary" prepend-icon="fas fa-pen" @click="emit('edit', operator)">
           {{ common.actions.edit }}
         </v-btn>
       </div>

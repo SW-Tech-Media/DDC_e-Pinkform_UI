@@ -1,4 +1,4 @@
-// ข้อความหน้า D13 · ติดตามการชำระเงินค่าบริการ (B-11)
+// ข้อความหน้า D13 · ติดตามการชำระเงินค่าบริการ (B-11) — ปุ่มไฟล์ใช้ common.actions (printPdf)
 
 export const paymentsText = {
   breadcrumb: [{ title: "การเงิน" }, { title: "ติดตามการชำระเงิน" }],
@@ -42,7 +42,7 @@ export const paymentsText = {
     { title: "รหัสธนาคาร", key: "bankCode" },
     { title: "จำนวนเงิน\n(บาท)", key: "amount", align: "end" },
     { title: "สถานะ", key: "status" },
-    { title: "View", key: "actions", align: "center", sortable: false },
+    { title: "ดู", key: "actions", align: "center", sortable: false },
   ],
   timeSuffix: "น.",
   resultCount: (n, date) => `พบ ${n} รายการ · ${date}`,
@@ -84,7 +84,8 @@ export const paymentsText = {
       total: "รวมทั้งหมด",
     },
     count: (n) => `${n} รายการ`,
-    download: "ดาวน์โหลด PDF",
-    downloaded: "ดาวน์โหลดรายงานการชำระเงินประจำวันแล้ว (จำลอง)",
+    // ชื่อไฟล์ PDF (ไม่มีนามสกุล) — stamp = fileStamp(วันที่ของรายงาน) → "รายงานการชำระเงินประจำวัน_2569-10-26"
+    file: (stamp) => `รายงานการชำระเงินประจำวัน_${stamp}`,
+    printedAt: (at) => `พิมพ์เมื่อ ${at} น.`,
   },
 };

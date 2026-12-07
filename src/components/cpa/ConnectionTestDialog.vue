@@ -1,5 +1,5 @@
 <script setup>
-// Dialog ทดสอบการเชื่อมต่อ ebMS (B-23) — ไล่ทีละขั้น แล้วแสดงผลสำเร็จ / ล้มเหลว (จำลอง ตาม cpa.testResult)
+// Dialog ทดสอบการเชื่อมต่อ ebMS (B-23) — ไล่ทีละขั้น แล้วแสดงผลสำเร็จ / ล้มเหลว (ผลตาม cpa.testResult — ชั่วคราวจนกว่าจะมี API ให้ backend ส่ง ebMS Ping จริง)
 import { computed, onBeforeUnmount, ref, watch } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
@@ -67,8 +67,8 @@ onBeforeUnmount(() => clearInterval(timer));
     <AlertBox v-else-if="passed" tone="success" :title="t.success">{{ t.successBody(totalMs) }}</AlertBox>
     <AlertBox v-else tone="danger" :title="t.fail">{{ t.failBody }}</AlertBox>
     <template #actions>
-      <SecondaryButton icon="fas fa-arrows-rotate" height="control-md" :disabled="!finished" @click="run">{{ t.retest }}</SecondaryButton>
-      <v-btn color="primary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <SecondaryButton icon="fas fa-arrows-rotate" :disabled="!finished" @click="run">{{ t.retest }}</SecondaryButton>
+      <v-btn color="primary" @click="open = false">{{ common.actions.close }}</v-btn>
     </template>
   </AppDialog>
 </template>

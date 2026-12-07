@@ -81,8 +81,8 @@ function apply(kind) {
                     :off-label="t.settings.off"
                   />
                   <div class="d-flex flex-wrap justify-end ga-3 mt-1">
-                    <SecondaryButton height="control-md" @click="apply('rejectAll')">{{ t.settings.rejectAll }}</SecondaryButton>
-                    <SecondaryButton height="control-md" @click="apply('acceptAll')">{{ t.settings.acceptAll }}</SecondaryButton>
+                    <SecondaryButton @click="apply('rejectAll')">{{ t.settings.rejectAll }}</SecondaryButton>
+                    <SecondaryButton @click="apply('acceptAll')">{{ t.settings.acceptAll }}</SecondaryButton>
                     <v-btn variant="flat" class="bg-bg-inverse" prepend-icon="far fa-floppy-disk" @click="apply('save')">
                       {{ t.settings.save }}
                     </v-btn>

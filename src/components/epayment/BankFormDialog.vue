@@ -9,6 +9,7 @@ import FieldLabel from "@/components/FieldLabel.vue";
 import KeyValueList from "@/components/KeyValueList.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import SecretField from "@/components/epayment/SecretField.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 import { bankAccounts, bankCpaOptions, channelKeys, connectionModes, cpaById, epaymentToday, refSample } from "@/mocks/epayment.js";
@@ -18,6 +19,7 @@ import { bankName } from "@/stores/epayment.js";
 import { useSessionStore } from "@/stores/session.js";
 import { formatDate, formatDateTime } from "@/utils/format.js";
 import { useDisplay } from "vuetify";
+import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   connection: { type: Object, default: null },
@@ -36,7 +38,12 @@ const secret = ref("");
 const formRef = ref(null);
 const openCount = ref(0);
 watch(open, (v) => {
-  if (!v || !props.connection) return;
+  // ปิด / ยกเลิก: ล้าง Client Secret ที่พิมพ์ค้างไว้ทันที ไม่ให้ค้างใน memory ของ component (ส่งออกไปแล้วผ่าน emit save เท่านั้น)
+  if (!v) {
+    secret.value = "";
+    return;
+  }
+  if (!props.connection) return;
   draft.value = JSON.parse(JSON.stringify(props.connection));
   secret.value = "";
   openCount.value += 1;
@@ -135,10 +142,10 @@ const submit = async () => {
             </KeyValueList>
             <p class="pf-type-caption text-text-tertiary mt-3">{{ f.sourceNote }}</p>
             <div class="d-flex flex-wrap ga-2 mt-2">
-              <v-btn v-if="session.can('cpa')" :to="{ name: 'admin-cpa' }" variant="text" color="primary" size="small" append-icon="fas fa-arrow-up-right-from-square">
+              <v-btn v-if="session.can('cpa')" :to="{ name: 'admin-cpa' }" variant="text" color="primary" :height="size['control-sm']" append-icon="fas fa-arrow-up-right-from-square">
                 {{ f.openCpa }}
               </v-btn>
-              <v-btn v-if="session.can('pki')" :to="{ name: 'admin-pki' }" variant="text" color="primary" size="small" append-icon="fas fa-arrow-up-right-from-square">
+              <v-btn v-if="session.can('pki')" :to="{ name: 'admin-pki' }" variant="text" color="primary" :height="size['control-sm']" append-icon="fas fa-arrow-up-right-from-square">
                 {{ f.openPki }}
               </v-btn>
             </div>
@@ -199,7 +206,7 @@ const submit = async () => {
             :to="{ name: 'admin-master-data' }"
             variant="text"
             color="primary"
-            size="small"
+            :height="size['control-sm']"
             class="mt-1 px-2"
             append-icon="fas fa-arrow-up-right-from-square"
           >
@@ -262,7 +269,7 @@ const submit = async () => {
       </div>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ readonly ? common.actions.close : common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ readonly ? common.actions.close : common.actions.cancel }}</SecondaryButton>
       <v-btn v-if="!readonly" color="primary" prepend-icon="fas fa-check" @click="submit">{{ f.save }}</v-btn>
     </template>
   </AppDialog>

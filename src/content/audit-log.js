@@ -1,18 +1,21 @@
 // ข้อความหน้า B-19 · ประวัติการใช้งาน (Audit Log) — TOR 4.1.15 (Figma ยังไม่มี — ออกแบบตามสไตล์ D15/D16)
 import { formatNumber } from "@/utils/format.js";
+import { common } from "@/content/common.js";
 
 export const auditText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "ประวัติการใช้งาน (Audit Log)" }],
   title: "ประวัติการใช้งาน (Audit Log)",
   description: "บันทึกว่าใครทำอะไร จากเครื่องใด เมื่อไร และข้อมูลก่อน – หลังแก้ไข สำหรับตรวจสอบย้อนหลัง",
-  exportCsv: "ส่งออก CSV",
-  exported: (n) => `ส่งออกไฟล์ CSV ${formatNumber(n)} รายการแล้ว`,
-  csvFile: (date) => `audit-log-${date}.csv`,
+  exportCsv: common.actions.exportCsv,
+  // CSV 1 แถวต่อ 1 ฟิลด์ที่แก้ไข → แจ้งทั้งจำนวนรายการและจำนวนแถว: exported(23, 39) → "ส่งออกประวัติการใช้งาน 23 รายการ (39 แถว) แล้ว"
+  exported: (n, lines) => `ส่งออกประวัติการใช้งาน ${formatNumber(n)} รายการ (${formatNumber(lines)} แถว) แล้ว`,
+  // stamp = fileStamp() → "AuditLog_2569-10-26.csv"
+  csvFile: (stamp) => `AuditLog_${stamp}.csv`,
 
   retention: {
     title: "ระบบเก็บ Log ไม่น้อยกว่า 90 วัน",
     body: (oldest, total) =>
-      `ขยายได้สูงสุด 2 ปีเมื่อมีคำสั่ง (TOR 4.1.15) · ข้อมูลเก่าสุด ${oldest} · ทั้งหมด ${formatNumber(total)} รายการ · Log แก้ไขหรือลบไม่ได้`,
+      `ขยายระยะเวลาเก็บได้สูงสุด 2 ปีเมื่อมีคำสั่ง · ข้อมูลเก่าสุด ${oldest} · ทั้งหมด ${formatNumber(total)} รายการ · Log แก้ไขหรือลบไม่ได้`,
   },
 
   filters: {
@@ -73,18 +76,30 @@ export const auditText = {
     download: { label: "ดาวน์โหลดไฟล์", tone: "neutral" },
   },
 
+  // key เดียวกับเมนูใน Sidebar (content/navigation.js) — ทุกเมนูที่ส่งออก / ดาวน์โหลดไฟล์ต้องมีชื่อที่นี่ (audit.record(<key>, "export" | "download", ชื่อไฟล์))
   menus: {
     login: "เข้าสู่ระบบ",
     operators: "ทะเบียนผู้ประกอบการ",
     thnsw: "พิจารณาอนุมัติ THNSW",
     requests: "คำขอใบรับรองฯ",
+    tracking: "ติดตามสถานะคำขอ",
+    certificates: "ข้อมูลใบรับรองฯ",
     payments: "ติดตามการชำระเงิน",
     receipts: "ใบเสร็จรับเงิน",
     epayment: "ตั้งค่า e-Payment",
     outbreak: "พื้นที่โรคระบาด",
     masterData: "ข้อมูลหลักอื่น ๆ",
+    reports: "รายงานสรุป",
+    visitors: "รายงานผู้เข้าชม",
+    content: "จัดการเนื้อหา",
+    surveys: "แบบสอบถาม",
     users: "ผู้ใช้งานและสิทธิ์",
     ebxml: "ติดตาม ebXML",
+    pki: "ใบรับรอง PKI",
+    cpa: "ตั้งค่า CPA",
+    api: "ติดตาม API",
+    backofficeSync: "ส่งข้อมูลระบบงานภายใน",
+    auditLog: "ประวัติการใช้งาน (Audit Log)",
   },
 
   detail: {
@@ -109,6 +124,7 @@ export const auditText = {
   },
 
   csv: {
-    headers: ["Log ID", "วันเวลา", "ผู้ใช้", "Username", "IP Address", "ชื่อเครื่อง", "อุปกรณ์", "เมนู", "การกระทำ", "รายการ", "ฟิลด์ที่แก้ไข", "ข้อมูลเดิม", "ข้อมูลใหม่"],
+    // ลำดับรายการ = ลำดับของ Log ในผลค้นหา (1, 2, …) — แถวของ Log เดียวกันได้ลำดับเดียวกัน เรียง / กรองใน Excel แล้วยังจัดกลุ่มกลับได้
+    headers: ["ลำดับรายการ", "Log ID", "วันเวลา", "ผู้ใช้", "Username", "IP Address", "ชื่อเครื่อง", "อุปกรณ์", "เมนู", "การกระทำ", "รายการ", "ฟิลด์ที่แก้ไข", "ข้อมูลเดิม", "ข้อมูลใหม่"],
   },
 };

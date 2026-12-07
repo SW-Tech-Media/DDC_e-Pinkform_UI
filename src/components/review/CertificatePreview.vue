@@ -1,6 +1,7 @@
 <script setup>
 // Preview เอกสาร (Figma D11): ใบรับรองฯ (EN) · ใบแนบภาษาไทย · ใบแนบภาษาอังกฤษ — ใช้ข้อมูลจาก requestDetails
-// variant: cert | annexTh | annexEn · certificateNo = เลขที่ใบรับรอง (ก่อนอนุมัติแสดง DDC-PF 69/XXXXXX)
+// variant: cert | annexTh | annexEn · certificateNo = เลขที่ใบรับรอง (ก่อนอนุมัติยังไม่มีเลข แสดง "ออกเลขที่เมื่ออนุมัติ")
+// ใช้เป็นต้นฉบับพิมพ์ / บันทึก PDF ได้ (utils/download.js printElement) — watermark = false สำหรับใบรับรองฯ ที่ออกแล้ว
 import { computed } from "vue";
 import { reviewText } from "@/content/review.js";
 import { formatDate } from "@/utils/format.js";
@@ -13,7 +14,6 @@ const props = defineProps({
 });
 const t = reviewText.certificate;
 const th = computed(() => props.variant === "annexTh");
-const no = computed(() => props.certificateNo || t.placeholderNo);
 
 const fields = computed(() => {
   const d = props.detail;
@@ -62,7 +62,8 @@ const rows = computed(() =>
       </div>
       <div class="text-end">
         <div class="pf-type-body-sm text-text-secondary">{{ th ? t.certNoTh : t.certNo }}</div>
-        <div class="pf-type-h4 text-text-accent text-no-wrap">{{ no }}</div>
+        <div v-if="certificateNo" class="pf-type-h4 text-text-accent text-no-wrap">{{ certificateNo }}</div>
+        <div v-else class="pf-type-body-sm-strong text-text-tertiary">{{ t.pendingNo }}</div>
       </div>
     </header>
 

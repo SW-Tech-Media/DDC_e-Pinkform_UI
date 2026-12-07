@@ -206,8 +206,8 @@ PageHeader + StatusTabs 4 แท็บ ปุ่มมุมขวา: "ปร�
 | บัญชีผู้ใช้ | text | ใช่ | | ddc_pinkforms |
 | วิธีพิสูจน์ตัวตน | radio: รหัสผ่าน / SSH Key | ใช่ | | SSH Key |
 | รหัสผ่าน | secret | ตามวิธี | write-only | •••••••• ตั้งค่าเมื่อ 12/09/2569 |
-| SSH Private Key | file upload | ตามวิธี | ไม่แสดงเนื้อหา แสดงเฉพาะ fingerprint | SHA256:Qm3…k9E |
-| Host Key Fingerprint | text | ใช่ สำหรับ SFTP | ขึ้นต้น `SHA256:` | SHA256:7hT…Xa2 |
+| SSH Private Key | file upload | ตามวิธี | ไม่แสดงเนื้อหา แสดง fingerprint แบบเต็ม (`SHA256:` + Base64 43 ตัว ไม่มี `=` ท้าย) | `SHA256:vntGp34i/jbIqw4CucSvY5n+eYcHdBfxl4KWTm6asag` |
+| Host Key Fingerprint | text | ใช่ สำหรับ SFTP | รูปแบบ OpenSSH `SHA256:` + Base64 43 ตัว (`/^SHA256:[A-Za-z0-9+/]{43}$/` ค่าจาก `ssh-keygen -lf`) เก็บค่าเต็มเสมอ | `SHA256:pmr0tq/6OlBH9aAPKQQQmk+eLFT2HiLk8o7nlecq+nE` |
 | รูปแบบชื่อไฟล์ | text + ตัวแปร | ใช่ | ต้องมี `{YYYYMMDD}`, แสดงตัวอย่างชื่อไฟล์วันนี้ใต้ช่อง | `DDCPF_{BANK}_{YYYYMMDD}.csv` → `DDCPF_006_20261026.csv` |
 | รูปแบบไฟล์ / Encoding | select | ใช่ | CSV, TXT fixed-width / UTF-8, TIS-620 | CSV · UTF-8 |
 | เวลารับไฟล์ | time HH:mm | ใช่ | | 18:00 |

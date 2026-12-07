@@ -11,6 +11,7 @@ import StatusBadge from "@/components/StatusBadge.vue";
 import CertificatePreview from "./CertificatePreview.vue";
 import KeyValueRows from "./KeyValueRows.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
+import SegmentedControl from "@/components/SegmentedControl.vue";
 import { reviewText } from "@/content/review.js";
 import { formatMoney } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
@@ -34,6 +35,7 @@ const r = reviewText.rejectDialog;
 const { smAndDown } = useDisplay();
 
 const variants = Object.keys(t.tabs);
+const variantOptions = variants.map((v) => ({ value: v, label: t.tabs[v] }));
 const variant = ref("cert");
 const complete = computed(() => props.checked === props.total);
 const isReject = computed(() => props.mode === "reject");
@@ -75,18 +77,7 @@ const confirm = () => {
           <!-- ซ้าย: Preview เอกสาร -->
           <section class="flex-grow-1 min-w-0 pa-6">
             <div class="d-flex flex-wrap align-center justify-space-between ga-3 mb-4">
-              <v-btn-toggle
-                v-model="variant"
-                mandatory
-                variant="text"
-                class="seg pf-bordered rounded-lg pa-1"
-                selected-class="seg--active"
-                density="comfortable"
-              >
-                <v-btn v-for="v in variants" :key="v" :value="v" class="pf-type-label-md px-4" rounded="md">
-                  {{ t.tabs[v] }}
-                </v-btn>
-              </v-btn-toggle>
+              <SegmentedControl v-model="variant" :options="variantOptions" :label="t.variantLabel" class="seg" />
               <span class="pf-type-body-sm text-text-tertiary">
                 {{ t.page(variants.indexOf(variant) + 1, variants.length) }}
               </span>
@@ -137,7 +128,6 @@ const confirm = () => {
                 :color="isReject ? 'error' : 'success'"
                 class="flex-1-1"
                 :prepend-icon="isReject ? 'fas fa-xmark' : 'fas fa-check'"
-                :height="size['control-lg']"
                 :disabled="!canConfirm"
                 @click="confirm"
               >
@@ -156,15 +146,7 @@ const confirm = () => {
   flex: 0 0 calc(var(--pf-size-desktop-search) + var(--pf-space-40));
   border-left: var(--pf-stroke-default) solid rgb(var(--v-theme-border-default));
 }
-.seg :deep(.v-btn:not(.seg--active)) {
-  color: rgb(var(--v-theme-text-secondary));
-}
-.seg--active {
-  background: rgb(var(--v-theme-bg-inverse));
-  color: rgb(var(--v-theme-text-on-inverse)) !important;
-}
 .seg {
-  height: auto !important;
   max-width: 100%;
   overflow-x: auto;
 }

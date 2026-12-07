@@ -7,6 +7,7 @@ import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import KeyValueList from "@/components/KeyValueList.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { epaymentText } from "@/content/epayment.js";
 import { common } from "@/content/common.js";
 import { handlingKeys, resolutionKeys } from "@/mocks/epayment.js";
@@ -131,7 +132,7 @@ const submit = async () => {
       <AlertBox tone="info" class="mt-4">{{ t.policy }}</AlertBox>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-check" @click="submit">{{ t.save }}</v-btn>
     </template>
   </AppDialog>

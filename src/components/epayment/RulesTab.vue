@@ -5,10 +5,10 @@ import { computed, ref } from "vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import SectionCard from "@/components/SectionCard.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { epaymentText } from "@/content/epayment.js";
 import { groups } from "@/mocks/users-roles.js";
 import { useEpaymentStore } from "@/stores/epayment.js";
-import { size } from "@/design/tokens.js";
 
 const emit = defineEmits(["notify"]);
 const store = useEpaymentStore();
@@ -159,8 +159,8 @@ const save = async () => {
     </v-row>
 
     <div v-if="canEdit" class="d-flex flex-wrap justify-end ga-2 mt-6">
-      <v-btn variant="outlined" color="secondary" :height="size['control-lg']" @click="load">{{ t.reset }}</v-btn>
-      <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-lg']" @click="save">{{ t.save }}</v-btn>
+      <SecondaryButton @click="load">{{ t.reset }}</SecondaryButton>
+      <v-btn color="primary" prepend-icon="fas fa-check" @click="save">{{ t.save }}</v-btn>
     </div>
   </v-form>
 </template>

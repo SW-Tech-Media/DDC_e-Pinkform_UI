@@ -1,13 +1,14 @@
 <script setup>
 // Dialog แสดง API Key / Client Secret ครั้งเดียวหลังสร้างหรือออกใหม่ (B-24) พร้อมปุ่มคัดลอก
 // secret: { mode: 'new' | 'regen', name, type, clientId, key }
+// emit copied(ข้อความแจ้งผล, ok) — ok = false เมื่อคัดลอกไม่สำเร็จ (เบราว์เซอร์ไม่อนุญาต clipboard)
 import { computed } from "vue";
 import AppDialog from "@/components/AppDialog.vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import { apiMonitorText } from "@/content/api-monitor.js";
-import { size } from "@/design/tokens.js";
+import { common } from "@/content/common.js";
 
 const props = defineProps({
   secret: { type: Object, default: null },
@@ -31,10 +32,10 @@ const fields = computed(() => {
 const copy = async (f) => {
   try {
     await navigator.clipboard.writeText(f.value);
+    emit("copied", t.copied(f.label), true);
   } catch {
-    /* Prototype — ไม่มีสิทธิ์ clipboard ก็แจ้งผลเหมือนเดิม */
+    emit("copied", common.feedback.copyFailed, false);
   }
-  emit("copied", t.copied(f.label));
 };
 </script>
 
@@ -60,7 +61,7 @@ const copy = async (f) => {
       </div>
     </div>
     <template #actions>
-      <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-md']" @click="open = false">{{ t.done }}</v-btn>
+      <v-btn color="primary" prepend-icon="fas fa-check" @click="open = false">{{ t.done }}</v-btn>
     </template>
   </AppDialog>
 </template>

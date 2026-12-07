@@ -69,8 +69,8 @@ onBeforeUnmount(() => clearInterval(timer));
       <AlertBox v-else tone="danger" :title="t.fail">{{ failText }}</AlertBox>
     </div>
     <template #actions>
-      <SecondaryButton icon="fas fa-arrows-rotate" height="control-md" :disabled="!finished" @click="run">{{ t.retest }}</SecondaryButton>
-      <v-btn color="primary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <SecondaryButton icon="fas fa-arrows-rotate" :disabled="!finished" @click="run">{{ t.retest }}</SecondaryButton>
+      <v-btn color="primary" @click="open = false">{{ common.actions.close }}</v-btn>
     </template>
   </AppDialog>
 </template>

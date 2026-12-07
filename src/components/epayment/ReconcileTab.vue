@@ -16,11 +16,11 @@ import ReconFileDialog from "@/components/epayment/ReconFileDialog.vue";
 import ReconUploadDialog from "@/components/epayment/ReconUploadDialog.vue";
 import SftpPanel from "@/components/epayment/SftpPanel.vue";
 import { epaymentText } from "@/content/epayment.js";
-import { banks, bankCodes, epaymentToday, fileStatusKeys } from "@/mocks/epayment.js";
+import { banks, bankCodes, fileStatusKeys } from "@/mocks/epayment.js";
 import { ACTION_STATUSES, bankName, diffOf, openIssuesOf, useEpaymentStore } from "@/stores/epayment.js";
 import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const emit = defineEmits(["notify"]);
 const store = useEpaymentStore();
@@ -95,9 +95,12 @@ const fetchNow = () => {
   store.logFetch();
   emit("notify", t.fetched(bankCodes.length));
 };
+// ส่งออกทุกแถวที่ตรงตัวกรอง · เงินเป็นตัวเลขทศนิยม 2 ตำแหน่ง (Excel คำนวณต่อได้) · บันทึก Audit Log ด้วยชื่อไฟล์
+const amount = (v) => (v === null || v === undefined ? "" : v.toFixed(2));
 const exportCsv = () => {
+  const name = t.csvFile(fileStamp());
   downloadCsv(
-    t.csvFile(epaymentToday),
+    name,
     t.csvHeaders,
     rows.value.map((f) => [
       formatDate(f.date),
@@ -108,15 +111,15 @@ const exportCsv = () => {
       f.receivedAt ? formatDateTime(f.receivedAt) : "",
       f.fileCount ?? "",
       f.systemCount,
-      f.fileAmount ?? "",
-      f.systemAmount,
-      diffOf(f) ?? "",
+      amount(f.fileAmount),
+      amount(f.systemAmount),
+      amount(diffOf(f)),
       t.fileStatuses[f.status].label,
       f.confirmedBy,
       f.confirmedAt ? formatDateTime(f.confirmedAt) : "",
     ])
   );
-  store.logExport(rows.value.length);
+  store.logExport(name, rows.value.length);
   emit("notify", t.exported(rows.value.length));
 };
 </script>
@@ -148,9 +151,9 @@ const exportCsv = () => {
       </v-row>
       <div class="d-flex flex-wrap align-center ga-2 px-5 py-3 pf-bordered-top pf-bordered-bottom">
         <span class="pf-type-body-sm-strong text-text-secondary flex-grow-1" aria-live="polite">{{ t.resultCount(rows.length) }}</span>
-        <SecondaryButton icon="fas fa-file-export" height="control-md" @click="exportCsv">{{ t.actions.export }}</SecondaryButton>
-        <SecondaryButton v-if="perms.fetch" icon="fas fa-arrows-rotate" height="control-md" @click="fetchNow">{{ t.actions.fetch }}</SecondaryButton>
-        <v-btn v-if="perms.upload" color="primary" prepend-icon="fas fa-file-arrow-up" :height="size['control-md']" @click="openUpload()">
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!rows.length" @click="exportCsv">{{ t.actions.export }}</SecondaryButton>
+        <SecondaryButton v-if="perms.fetch" icon="fas fa-arrows-rotate" @click="fetchNow">{{ t.actions.fetch }}</SecondaryButton>
+        <v-btn v-if="perms.upload" color="primary" prepend-icon="fas fa-file-arrow-up" @click="openUpload()">
           {{ t.actions.upload }}
         </v-btn>
       </div>

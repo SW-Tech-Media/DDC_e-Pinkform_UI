@@ -5,6 +5,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import IconTile from "@/components/IconTile.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { reviewText } from "@/content/review.js";
 import { formatDateTime } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
@@ -84,8 +85,8 @@ const submit = async () => {
         <FieldLabel :label="d.reason" required for="undo-reason" />
         <v-textarea id="undo-reason" v-model="reason" :rules="rules" :placeholder="d.reasonPlaceholder" rows="3" auto-grow />
         <div class="d-flex justify-end ga-3 mt-2">
-          <v-btn variant="outlined" color="secondary" :height="size['control-lg']" @click="dialog = false">{{ d.cancel }}</v-btn>
-          <v-btn type="submit" color="error" :height="size['control-lg']" :disabled="left <= 0">{{ d.confirm }}</v-btn>
+          <SecondaryButton @click="dialog = false">{{ d.cancel }}</SecondaryButton>
+          <v-btn type="submit" color="error" :disabled="left <= 0">{{ d.confirm }}</v-btn>
         </div>
       </v-form>
     </v-card>

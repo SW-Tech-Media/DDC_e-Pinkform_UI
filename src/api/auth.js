@@ -6,11 +6,24 @@
 // error ทุกกรณี throw AuthApiError { status, code, data }
 //   INVALID_CREDENTIALS (401, data.attemptsLeft) · ACCOUNT_SUSPENDED (423) · NETWORK (0)
 //   LINK_EXPIRED (410) · LINK_USED (409) · LINK_INVALID (404) · PASSWORD_REUSED (422) · PASSWORD_POLICY (422)
-import { authAccounts, authMock } from "@/mocks/auth.js";
+//
+// เข้าสู่ระบบด้วย ThaID (B-01.6 · ข้อเสนอ ไม่มีใน TOR — รอลูกค้ายืนยัน) ตามรูป OIDC
+//   ระบบจริง: backend เป็น OIDC client ของ ThaID ใช้ Authorization Code + PKCE — client_secret / code_verifier อยู่ที่ backend เท่านั้น
+//   thaidStart() → backend สร้าง state + nonce + PKCE แล้วคืน URL authorize (ทำเป็น QR / ลิงก์เปิดแอป) · ThaID redirect กลับ callback ของ backend
+//   thaidStart() ต้องผูกรอบนี้กับเบราว์เซอร์ที่เริ่มด้วย cookie ชั่วคราว (HttpOnly, Secure, SameSite=Strict) ใช้ได้ครั้งเดียว อายุสั้นเท่าอายุ QR
+//   thaidPoll(state) → endpoint สถานะต้องตรวจ cookie ของรอบนี้เป็นกุญแจ ห้ามใช้ state ที่อยู่ใน QR อย่างเดียว (ผู้ที่เห็น QR จะชิง session ได้)
+//     และจำกัดอัตราการ poll · เมื่อ approved = ออก session cookie (HttpOnly) ให้เบราว์เซอร์นั้นแล้วยกเลิก cookie ชั่วคราว
+//   callback ต้องตรวจ ID Token: iss / aud / exp / nonce และ acr (ระดับการยืนยันตัวตน) ก่อนหาบัญชีที่ผูกไว้
+//   บัญชีที่ถูกระงับ / ปิดใช้งาน = locked ห้ามปลดล็อกหรือล้างตัวนับรหัสผิดด้วย ThaID
+//   ThaID ยืนยันตัวตน 2 ปัจจัยในแอปแล้ว จึงไม่ต้องยืนยัน PIN ซ้ำ — อนุมัติแบบมีเงื่อนไข (security-reviewer) · รอลูกค้ายืนยันเพราะต่างจาก TOR 4.1.11
+//   status: waiting (รอสแกน) · scanned (สแกนแล้ว กำลังยืนยันในแอป) · approved { username } · denied · expired · unlinked (ThaID ยังไม่ผูกกับบัญชี) · locked (บัญชีถูกระงับ / ปิดใช้งาน)
+import { authAccounts, authMock, mockCredentials } from "@/mocks/auth.js";
+import { MOCK } from "@/utils/api-mode.js";
 import { usersText } from "@/content/users-roles.js";
 import { useAuditStore } from "@/stores/audit.js";
 import { useUsersStore } from "@/stores/users.js";
 import { nowThaiIso } from "@/utils/format.js";
+import { nowMs } from "@/utils/clock.js";
 
 export class AuthApiError extends Error {
   constructor(status, code, data = {}) {
@@ -19,7 +32,7 @@ export class AuthApiError extends Error {
   }
 }
 
-const HTTP = import.meta.env.VITE_API_MODE === "http";
+
 const BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 // ---------- โหมด http (endpoint ที่เสนอ) ----------
@@ -57,6 +70,10 @@ const clearFailures = (u) => {
 const delay = (ms = 400) => new Promise((r) => setTimeout(r, ms));
 const key = (username) => username.trim().toLowerCase();
 
+// ThaID โหมด mock: state → { startedAt, expiresAt, scenario, appOpenedAt } (อยู่ในหน่วยความจำ)
+const thaidFlows = new Map();
+const randomHex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => b.toString(16).padStart(2, "0")).join("");
+
 const linkCheck = (token) => {
   const { expired, used, invalid, error } = authMock.linkTokens;
   if (token === error) throw new AuthApiError(0, "NETWORK");
@@ -77,7 +94,7 @@ const mock = {
       audit(u, "loginFailed", [{ field: a.reason, before: null, after: a.lockedAttempt }]);
       throw new AuthApiError(423, "ACCOUNT_SUSPENDED");
     }
-    if (password !== (passwords.get(u) ?? authMock.password)) {
+    if (password !== (passwords.get(u) ?? mockCredentials.password)) {
       authAccounts.failures[u] = count + 1;
       audit(u, "loginFailed", [
         { field: a.reason, before: null, after: a.invalidPassword },
@@ -143,7 +160,7 @@ const mock = {
   // ตั้งรหัสผ่านใหม่จากลิงก์ — PIN เดิมยังใช้ต่อ · mock ไม่มี token จริงจึงใช้ account ที่กรอกในขั้นแรก (เข้าสู่ระบบยังต้องผ่าน 2FA ครบ 2 ชั้น)
   async resetPassword({ account, password }) {
     await delay();
-    if (authMock.recentPasswords.includes(password)) throw new AuthApiError(422, "PASSWORD_REUSED");
+    if (mockCredentials.recentPasswords.includes(password)) throw new AuthApiError(422, "PASSWORD_REUSED");
     const u = key(account).split("@")[0];
     passwords.set(u, password);
     clearFailures(u);
@@ -152,6 +169,51 @@ const mock = {
       { field: a.via, before: null, after: a.viaReset },
     ]);
     return { username: u };
+  },
+
+  // เริ่มเข้าสู่ระบบด้วย ThaID — คืน { state, qrPayload, appUrl, expiresAt } · scenario ใช้เฉพาะโหมด mock (?result=)
+  async thaidStart({ scenario } = {}) {
+    await delay();
+    if (scenario === "network") throw new AuthApiError(0, "NETWORK");
+    const state = randomHex(16);
+    const startedAt = nowMs();
+    const expiresAt = nowThaiIso(startedAt + authMock.thaid.qrMinutes * 60_000);
+    thaidFlows.set(state, { startedAt, expiresAt, scenario, appOpenedAt: null });
+    // qrPayload ระบบจริง = URL authorize ที่ backend สร้าง (มี client_id, redirect_uri, state, code_challenge) — mock ใช้ค่าภายในที่เปิดไม่ได้
+    return { state, qrPayload: `thaid-auth:${state}`, appUrl: null, expiresAt };
+  },
+
+  // ตรวจสถานะของ state (หน้าจอเรียกทุก 1 วินาที)
+  async thaidPoll(state) {
+    await delay(150);
+    const flow = thaidFlows.get(state);
+    if (!flow) return { status: "expired" };
+    const now = nowMs();
+    if (flow.scenario === "expired" || now >= Date.parse(flow.expiresAt)) return { status: "expired" };
+    const { scannedAfterMs, decidedAfterMs } = authMock.thaid;
+    // เปิดแอปจากปุ่มบนมือถือ = นับว่าสแกนแล้วตั้งแต่ตอนกด
+    const elapsed = now - (flow.appOpenedAt ? Math.min(flow.startedAt, flow.appOpenedAt - scannedAfterMs) : flow.startedAt);
+    if (elapsed < scannedAfterMs) return { status: "waiting" };
+    if (elapsed < decidedAfterMs) return { status: "scanned" };
+    thaidFlows.delete(state);
+    if (flow.scenario === "denied") return { status: "denied" };
+    if (flow.scenario === "unlinked") return { status: "unlinked" };
+    const { username, maskedCid } = authMock.thaid.links[0];
+    const via = { field: a.via, before: null, after: a.viaThaid(maskedCid) };
+    // บัญชีถูกระงับ (กรอกรหัสผิดครบ) หรือผู้ดูแลปิดใช้งาน = ไม่ให้เข้า และไม่ล้างตัวนับ — ปลดล็อกได้ที่ B-16 เท่านั้น
+    const user = useUsersStore().byUsername(username);
+    if (flow.scenario === "locked" || !user?.active || failuresOf(username) >= authMock.maxAttempts) {
+      audit(username, "loginFailed", [via, { field: a.reason, before: null, after: a.lockedAttempt }]);
+      return { status: "locked" };
+    }
+    audit(username, "login", [via]);
+    return { status: "approved", username };
+  },
+
+  // ปุ่ม "เปิดแอป ThaID" (มือถือ) — ระบบจริงเปิด appUrl ให้แอป ThaID รับต่อ · mock นับว่าผู้ใช้เปิดแอปแล้ว
+  async thaidOpenApp({ state }) {
+    const flow = thaidFlows.get(state);
+    if (flow && !flow.appOpenedAt) flow.appOpenedAt = nowMs();
   },
 };
 
@@ -163,6 +225,14 @@ const httpApi = {
   requestPasswordReset: (account) => http("POST", "/auth/password-reset", { account }),
   // ระบบจริงระบุบัญชีจาก token ในลิงก์ (ไม่ส่งชื่อผู้ใช้)
   resetPassword: ({ token, password }) => http("POST", "/auth/password-reset/confirm", { token, password }),
+  thaidStart: () => http("POST", "/auth/thaid/start"),
+  thaidPoll: (state) => http("GET", `/auth/thaid/status/${encodeURIComponent(state)}`),
+  thaidOpenApp: async ({ appUrl }) => {
+    if (appUrl) window.location.assign(appUrl);
+  },
 };
 
-export const authApi = HTTP ? httpApi : mock;
+export const authApi = MOCK ? mock : httpApi;
+
+// รหัสผ่านที่เติมไว้ในหน้า login (ผู้ใช้สั่งให้กดเข้าได้ทันทีในโหมด mock) · โหมด http = ว่างเสมอ และไม่มีค่านี้ใน bundle
+export const prefilledPassword = () => (MOCK ? mockCredentials.password : "");

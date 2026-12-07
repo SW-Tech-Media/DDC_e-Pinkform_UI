@@ -9,11 +9,20 @@ import IconTile from "@/components/IconTile.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
 import { screenGroups, screens } from "@/router/screens.js";
 import { prototypeText as t } from "@/content/home.js";
+import { staff } from "@/mocks/users.js";
+import { useSessionStore } from "@/stores/session.js";
+
+const session = useSessionStore();
 
 const groups = computed(() =>
   screenGroups.map((g) => ({ ...g, screens: screens.filter((x) => x.group === g.key) }))
 );
-const target = (x) => ({ name: x.name, params: x.example ?? {} });
+// หน้าหลังบ้านต้องเข้าสู่ระบบ — ลิงก์จากหน้าเสริมเข้าสู่ระบบเป็น superadmin อัตโนมัติ (?as=, เฉพาะโหมด mock)
+// หน้า PIN ต้องผ่านขั้นรหัสผ่านก่อน (ไม่มีบัญชีที่รอยืนยัน = กลับหน้าเข้าสู่ระบบ) — ลิงก์จากหน้าเสริมตั้งบัญชีทดสอบ somrudee.j ให้ก่อนเปิด
+const prepare = (name) => {
+  if (name === "admin-pin") session.startLogin(staff.somrudee.username);
+};
+const target = (x) => ({ name: x.name, params: x.example ?? {}, ...(x.group === "admin" ? { query: { as: "superadmin" } } : {}) });
 </script>
 
 <template>
@@ -40,6 +49,7 @@ const target = (x) => ({ name: x.name, params: x.example ?? {} });
             :key="x.name"
             :to="target(x)"
             class="px-6 py-3 pf-bordered-bottom"
+            @click="prepare(x.name)"
           >
             <template #prepend>
               <span class="code pf-type-label-sm text-text-tertiary me-4">{{ x.code }}</span>

@@ -1,7 +1,7 @@
 <script setup>
 // P-05 · กฎหมายและคู่มือที่เกี่ยวข้อง (ยังไม่มีดีไซน์ใน Figma)
 // แท็บ กฎหมาย / ประกาศ / ระเบียบ / คู่มือการใช้งาน (TOR 10.4.1.1) พร้อมตัวนับ · ค้นหาชื่อเอกสาร
-// ดาวน์โหลด PDF จำลองด้วย snackbar · เปิดแท็บตรงได้ด้วย ?tab=manual
+// ดาวน์โหลด PDF จาก public/docs/portal/<ชื่อเอกสาร>.pdf · เปิดแท็บตรงได้ด้วย ?tab=manual
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import PortalLayout from "@/layouts/PortalLayout.vue";
@@ -14,6 +14,7 @@ import FileItem from "@/components/portal-pages/FileItem.vue";
 import { lawsText as t } from "@/content/portal-pages.js";
 import { lawsContact, legalDocuments } from "@/mocks/portal-pages.js";
 import { formatShortThaiDate } from "@/utils/format.js";
+import { docUrl, downloadStatic } from "@/utils/download.js";
 
 const route = useRoute();
 const tab = ref(t.tabs.some((x) => x.value === route.query.tab) ? route.query.tab : t.tabs[0].value);
@@ -30,8 +31,12 @@ const docs = computed(() =>
 
 const snackbar = ref(false);
 const snackText = ref("");
+// ชื่อไฟล์ = ชื่อเอกสาร.pdf (ชั่วคราวจนกว่าจะมี API — backend จะส่ง URL / ชื่อไฟล์ของเอกสารมาเอง)
+const fileOf = (doc) => `${doc.title}.pdf`;
 function download(doc) {
-  snackText.value = t.downloaded(doc.title);
+  const file = fileOf(doc);
+  downloadStatic(docUrl("portal", file), file);
+  snackText.value = t.downloaded(file);
   snackbar.value = true;
 }
 </script>
@@ -50,7 +55,6 @@ function download(doc) {
             :placeholder="t.search"
             :aria-label="t.search"
             prepend-inner-icon="fas fa-magnifying-glass"
-            density="compact"
             hide-details
             clearable
             class="search mb-3"
@@ -84,10 +88,10 @@ function download(doc) {
             <p class="pf-type-body-sm text-text-secondary">{{ t.help.description }}</p>
           </div>
           <div class="d-flex flex-wrap align-center ga-4 pf-type-body-sm text-text-primary">
-            <span v-for="c in lawsContact" :key="c.label" class="d-inline-flex align-center ga-2">
+            <a v-for="c in lawsContact" :key="c.label" :href="c.href" class="contact d-inline-flex align-center ga-2 text-text-primary">
               <v-icon :icon="c.icon" size="small" color="icon-brand" />
               {{ c.label }}
-            </span>
+            </a>
             <v-btn variant="text" class="text-text-brand" append-icon="fas fa-chevron-right" :to="t.help.surveyTo">
               {{ t.help.survey }}
             </v-btn>
@@ -110,6 +114,12 @@ function download(doc) {
 .tabs {
   min-width: 0;
   max-width: 100%;
+}
+.contact {
+  text-decoration: none;
+}
+.contact:hover {
+  text-decoration: underline;
 }
 .search {
   flex: 0 1 auto;

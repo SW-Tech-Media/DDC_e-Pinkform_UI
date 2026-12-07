@@ -7,7 +7,9 @@ export const pkiText = {
   env: {
     test: "ระบบทดสอบ (Test)",
     production: "ระบบใช้งานจริง (Production)",
-    switched: (name) => `สลับไปที่ ${name} แล้ว`,
+    menuAria: (name) => `สภาพแวดล้อมที่แสดง: ${name} เปิดเมนูเพื่อสลับ`,
+    switched: (name) => `แสดงใบรับรองของ${name}`,
+    testNotice: "กำลังแสดงใบรับรองของระบบทดสอบ (Test) การเปลี่ยนแปลงไม่มีผลกับระบบใช้งานจริง",
   },
   import: "นำเข้า Public Key Certificate",
   kpis: {
@@ -18,10 +20,10 @@ export const pkiText = {
   },
   tabs: { all: "ใบรับรองทั้งหมด", signer: "Signer", partner: "Partner", ssl: "SSL" },
   headers: [
-    { title: "Subject", key: "subject" },
+    { title: "เจ้าของใบรับรอง (Subject)", key: "subject" },
     { title: "ประเภท", key: "type" },
     { title: "ผู้ออกใบรับรอง (CA)", key: "issuer" },
-    { title: "Serial", key: "serial" },
+    { title: "หมายเลขซีเรียล", key: "serial" },
     { title: "วันหมดอายุ", key: "expiresOn" },
     { title: "สถานะ OCSP", key: "ocsp" },
     { title: "สถานะ", key: "status" },
@@ -31,7 +33,8 @@ export const pkiText = {
   status: { active: "ใช้งาน", near: "ใกล้หมดอายุ", expired: "หมดอายุ" },
   view: "ดูรายละเอียด",
   recheck: "ตรวจสอบสถานะใหม่ (OCSP)",
-  rechecked: (subject) => `ตรวจสอบ ${subject} ผ่าน OCSP แล้ว · สถานะ Good`,
+  checking: "กำลังตรวจสอบสถานะ...",
+  rechecked: (cn, status) => `ตรวจสอบ ${cn} ผ่าน OCSP แล้ว · สถานะ ${status}`,
   alert: {
     title: (n, days) => `Signer Certificate ${n} รายการจะหมดอายุภายใน ${days} วัน`,
     body: (sentAt, before) =>
@@ -48,6 +51,7 @@ export const pkiText = {
       expiresOn: "วันหมดอายุ",
       daysLeft: "คงเหลือ",
       ocsp: "สถานะ OCSP",
+      checkedAt: "ตรวจล่าสุด",
       keyUsage: "Key Usage",
       fingerprint: "SHA-256 Fingerprint",
     },

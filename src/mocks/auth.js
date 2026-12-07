@@ -13,9 +13,15 @@ export const authAccounts = reactive({
   lockedAt: { "chaiwat.p": "2026-10-26T09:58:12+07:00" },
 });
 
-export const authMock = {
+// รหัสผ่านของบัญชีทดสอบ — แยก export ไว้ เพื่อให้ build โหมด http ตัดค่านี้ทิ้งได้ (ใช้ผ่าน MOCK ใน utils/api-mode.js เท่านั้น)
+export const mockCredentials = {
   // รหัสผ่านที่ถูกต้องของทุกบัญชีจำลอง — รหัสผ่านอื่นทั้งหมด = ไม่ถูกต้อง
   password: "prototype1",
+  // รหัสผ่าน 3 ครั้งล่าสุด (จำลอง รวมรหัสปัจจุบัน) — backend เทียบ Hash แล้วตอบ PASSWORD_REUSED
+  recentPasswords: ["prototype1", "Pinkform@2568", "Ddc#Secure01"],
+};
+
+export const authMock = {
   // กรอกรหัสผ่านผิดครบจำนวนนี้ = ระงับบัญชีชั่วคราว ต้องให้ผู้ดูแลระบบปลดล็อกที่ B-16
   maxAttempts: 5,
   // ชื่อผู้ใช้ที่จำลองว่าเรียก API ไม่สำเร็จ (เครือข่าย / server ขัดข้อง) เพื่อดูสถานะ error + ลองใหม่
@@ -30,6 +36,16 @@ export const authMock = {
 
   // ลืมรหัสผ่าน (B-01.5) — ลิงก์ตั้งรหัสผ่านใหม่อายุ 30 นาที เท่ากับลิงก์ตั้ง PIN ใหม่ (Flow 4.1 ขั้น 9)
   resetLinkMinutes: 30,
-  // รหัสผ่าน 3 ครั้งล่าสุด (จำลอง รวมรหัสปัจจุบัน) — backend เทียบ Hash แล้วตอบ PASSWORD_REUSED
-  recentPasswords: ["prototype1", "Pinkform@2568", "Ddc#Secure01"],
+  // เข้าสู่ระบบด้วย ThaID (B-01.6 · ข้อเสนอ ไม่มีใน TOR) — ใช้เฉพาะ api/auth.js โหมด mock
+  // links = บัญชี ThaID ที่ผูกกับผู้ใช้งาน เก็บเฉพาะเลขประจำตัวประชาชนแบบปิดบัง (ห้ามเก็บเลขเต็มฝั่งหน้าจอ / mock)
+  //   ระบบจริง backend เก็บ sub ของ ThaID (หรือ hash ของเลขบัตร) ผูกกับบัญชีในเมนูผู้ใช้งาน B-16
+  // ยืนยันสำเร็จ = เข้าสู่ระบบเป็น username ของรายการแรก (somrudee.j)
+  // scenario (?result=) ใช้ดูกรณียกเว้นจากหน้า /prototype: unlinked | locked | denied | expired | network
+  thaid: {
+    links: [{ username: "somrudee.j", maskedCid: "1-xxxx-xxxxx-12-3" }],
+    qrMinutes: 5,
+    // หลังเริ่มประมาณ 2 วินาที = ผู้ใช้สแกนแล้ว (กำลังยืนยันในแอป) · 4 วินาที = ยืนยันเสร็จ
+    scannedAfterMs: 2000,
+    decidedAfterMs: 4000,
+  },
 };

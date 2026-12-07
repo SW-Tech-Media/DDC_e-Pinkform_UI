@@ -25,7 +25,6 @@ import {
   quarterLabels,
 } from "@/mocks/portal.js";
 import { formatDate } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const { smAndDown } = useDisplay();
 
@@ -132,7 +131,6 @@ const chartMax = computed(() => {
                 :items="provinceItems"
                 :placeholder="t.form.provincePlaceholder"
                 prepend-inner-icon="fas fa-location-dot"
-                density="comfortable"
                 hide-details
                 @update:model-value="onProvince"
               />
@@ -147,7 +145,6 @@ const chartMax = computed(() => {
                 item-value="name"
                 :placeholder="t.form.districtPlaceholder"
                 :disabled="!province"
-                density="comfortable"
                 hide-details
                 @update:model-value="onDistrict"
               />
@@ -162,7 +159,6 @@ const chartMax = computed(() => {
                 item-value="name"
                 :placeholder="t.form.subdistrictPlaceholder"
                 :disabled="!district"
-                density="comfortable"
                 hide-details
                 @update:model-value="result = null"
               />
@@ -173,7 +169,6 @@ const chartMax = computed(() => {
                 variant="flat"
                 class="bg-bg-inverse px-6"
                 prepend-icon="fas fa-magnifying-glass"
-                :height="size['control-lg']"
                 :block="smAndDown"
                 :disabled="!canCheck"
               >

@@ -29,7 +29,7 @@ import { useReviewStore } from "@/stores/review.js";
 import { usePaymentsStore } from "@/stores/payments.js";
 import { useSessionStore } from "@/stores/session.js";
 import { formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -126,6 +126,11 @@ const undo = (reason) => {
   if (store.undoApproval(refNo.value, session.user.name, reason)) notify(t.decided.undone);
 };
 const saveEdits = (edits, changed) => store.saveEdits(refNo.value, edits, session.user.name, changed);
+// ดาวน์โหลดไฟล์แนบ — ชั่วคราวจนกว่าจะมี API: backend บันทึก Audit เมื่อส่งไฟล์ (TOR 4.1.15)
+const downloaded = (name) => {
+  useAuditStore().record("requests", "download", `${refNo.value} ${name}`);
+  notify(t.documents.downloaded(name));
+};
 
 onMounted(() => {
   if (!detail.value || !("preview" in route.query)) return;
@@ -158,7 +163,7 @@ onMounted(() => {
     <v-card v-if="!detail" class="pf-bordered">
       <EmptyState icon="fas fa-file-circle-question" tone="amber" :title="t.notFound.title" :description="t.notFound.description(refNo)">
         <template #actions>
-          <v-btn color="primary" :to="{ name: 'admin-request-review', params: { ref: 'PF6910260003' } }">{{ t.notFound.example }}</v-btn>
+          <v-btn color="primary" prepend-icon="fas fa-arrow-left" :to="{ name: 'admin-requests' }">{{ t.notFound.back }}</v-btn>
         </template>
       </EmptyState>
     </v-card>
@@ -216,7 +221,7 @@ onMounted(() => {
                 :last-edit="lastEdit"
                 @save="saveEdits"
               />
-              <DocumentList v-else-if="tab === 'documents'" :documents="documents" @download="(n) => notify(t.documents.downloaded(n))" />
+              <DocumentList v-else-if="tab === 'documents'" :documents="documents" @download="downloaded" />
             </div>
           </SectionCard>
 
@@ -263,7 +268,6 @@ onMounted(() => {
                   color="error"
                   class="flex-1-1"
                   prepend-icon="fas fa-xmark"
-                  :height="size['control-lg']"
                   :disabled="!canReject"
                   @click="openPreview('reject')"
                 >
@@ -273,7 +277,6 @@ onMounted(() => {
                   color="success"
                   class="flex-1-1"
                   prepend-icon="fas fa-check"
-                  :height="size['control-lg']"
                   :disabled="!complete || !!approveBlocked"
                   @click="openPreview('approve')"
                 >

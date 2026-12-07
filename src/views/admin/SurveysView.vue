@@ -1,6 +1,7 @@
 <script setup>
 // B-22 · จัดการแบบสอบถามและผล (เสนอเพิ่ม — ยังไม่มีใน Figma) — TOR 4.5, 4.5.1 · ฟอร์มหน้าเว็บคือ P-06
 import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { computed, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
 import AdminLayout from "@/layouts/AdminLayout.vue";
@@ -28,10 +29,9 @@ import {
   surveySummary,
 } from "@/mocks/surveys-admin.js";
 import { formatDateTime, formatNumber } from "@/utils/format.js";
-import { size, space } from "@/design/tokens.js";
-import { useSessionStore } from "@/stores/session.js";
+import { space } from "@/design/tokens.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("somrudee");
 const router = useRouter();
 
 const snack = reactive({ show: false, text: "" });
@@ -79,7 +79,8 @@ const chartSeries = computed(() => [
 const scoreTone = (v) => (v >= 4 ? "success" : v >= 3 ? "warning" : "danger");
 const scoreKeys = ["convenience", "speed", "accuracy", "information", "security", "overall"];
 
-// ส่งออก CSV (ดาวน์โหลดไฟล์จริง — UTF-8 BOM ให้ Excel อ่านภาษาไทยได้)
+// ส่งออก CSV (ดาวน์โหลดไฟล์จริง — UTF-8 BOM ให้ Excel อ่านภาษาไทยได้) และบันทึกการส่งออกลง Audit Log
+const audit = useAuditStore();
 const exportCsv = () => {
   const rows = surveyResponses.map((r) => [
     formatDateTime(r.submittedAt),
@@ -87,7 +88,9 @@ const exportCsv = () => {
     ...scoreKeys.map((k) => r.scores[k]),
     r.comment,
   ]);
-  downloadCsv(t.csv.filename, t.csv.columns, rows);
+  const file = t.csv.filename(fileStamp());
+  downloadCsv(file, t.csv.columns, rows);
+  audit.record("surveys", "export", file);
   notify(t.actions.exported(rows.length));
 };
 
@@ -130,16 +133,10 @@ const previewForm = () => window.open(router.resolve({ name: "portal-survey" }).
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
         <SecondaryButton icon="fas fa-arrow-up-right-from-square" @click="previewForm">{{ t.actions.previewForm }}</SecondaryButton>
-        <v-btn
-          v-if="tab === 'results'"
-          color="primary"
-          prepend-icon="fas fa-file-csv"
-          :height="size['control-lg']"
-          @click="exportCsv"
-        >
+        <v-btn v-if="tab === 'results'" color="primary" prepend-icon="fas fa-file-csv" :disabled="!surveyResponses.length" @click="exportCsv">
           {{ t.actions.exportCsv }}
         </v-btn>
-        <v-btn v-else color="primary" prepend-icon="fas fa-plus" :height="size['control-lg']" @click="openEditor()">
+        <v-btn v-else color="primary" prepend-icon="fas fa-plus" @click="openEditor()">
           {{ t.actions.addQuestion }}
         </v-btn>
       </template>
@@ -185,7 +182,7 @@ const previewForm = () => window.open(router.resolve({ name: "portal-survey" }).
 
       <SectionCard :title="t.responses.title" :subtitle="t.responses.subtitle(surveyResponses.length)" flush>
         <template #actions>
-          <SecondaryButton icon="fas fa-download" height="control-md" @click="exportCsv">{{ t.actions.exportCsv }}</SecondaryButton>
+          <SecondaryButton icon="fas fa-file-csv" :disabled="!surveyResponses.length" @click="exportCsv">{{ t.actions.exportCsv }}</SecondaryButton>
         </template>
         <AppDataTable :headers="t.responses.headers" :items="surveyResponses" :per-page="6" :show-per-page="false" class="survey-table">
           <template #item.submittedAt="{ item }">
@@ -228,7 +225,6 @@ const previewForm = () => window.open(router.resolve({ name: "portal-survey" }).
               color="success"
               inset
               hide-details
-              density="compact"
               @update:model-value="toggle(item)"
             />
           </div>

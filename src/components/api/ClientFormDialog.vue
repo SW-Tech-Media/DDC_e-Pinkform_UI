@@ -5,6 +5,7 @@ import AppDialog from "@/components/AppDialog.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import DateField from "@/components/DateField.vue";
 import SegmentedControl from "@/components/SegmentedControl.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import { apiMonitorText } from "@/content/api-monitor.js";
 import { common } from "@/content/common.js";
 import { apiScopes, apiToday, clientTypes } from "@/mocks/api-monitor.js";
@@ -58,7 +59,7 @@ const submit = async () => {
       </v-row>
     </v-form>
     <template #actions>
-      <v-btn variant="outlined" color="secondary" @click="open = false">{{ common.actions.cancel }}</v-btn>
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
       <v-btn color="primary" prepend-icon="fas fa-key" @click="submit">{{ t.submit }}</v-btn>
     </template>
   </AppDialog>

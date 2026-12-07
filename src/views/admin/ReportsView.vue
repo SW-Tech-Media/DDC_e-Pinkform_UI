@@ -1,9 +1,11 @@
 <script setup>
 // B-13 · รายงานสรุป (TOR 4.4.6) — ยังไม่มีใน Figma ใช้สไตล์ D09 / D13
-// เลือกประเภทรายงาน + ช่วงวันที่ → ตัวอย่างรายงาน (สรุปยอด + กราฟ + ตาราง) → ส่งออก Excel (จำลอง) / CSV (ดาวน์โหลดจริง)
-// รายงานที่บันทึกไว้: เปิด / เพิ่ม / แก้ไข / ลบ · query ?type= สำหรับเปิดประเภทรายงาน
-import { computed, reactive, ref } from "vue";
-import { useRoute } from "vue-router";
+// เลือกประเภทรายงาน + ช่วงวันที่ → แสดงรายงาน (สรุปยอด + กราฟ + ตาราง) → ส่งออก CSV (ทุกแถวของรายงาน · บันทึก Audit Log)
+// รายงานที่บันทึกไว้: เปิด / เพิ่ม / แก้ไข / ลบ
+// query สำหรับลิงก์ / รีเฟรช: ?type=<key ใน reportsText.types> &from=YYYY-MM-DD &to=YYYY-MM-DD
+//   เช่น /admin/reports?type=daily = รายงานการชำระเงินประจำวันและกระทบยอด (ปุ่ม "รายงานประจำวัน" ของหน้าหลักลิงก์มา)
+import { computed, reactive, ref, watch } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useDisplay } from "vuetify";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -22,29 +24,59 @@ import ReportTypePicker from "@/components/reports/ReportTypePicker.vue";
 import SavedReportList from "@/components/reports/SavedReportList.vue";
 import SavedReportDialog from "@/components/reports/SavedReportDialog.vue";
 import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
 import { reportsText as t } from "@/content/reports.js";
+import { common } from "@/content/common.js";
 import { buildReport, chartBuckets, defaultReportRange, reportToday, savedReports } from "@/mocks/reports.js";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatShortThaiDate, formatThaiDate } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { nowThaiIso } from "@/utils/clock.js";
+import { useAuditStore } from "@/stores/audit.js";
 
 const route = useRoute();
+const router = useRouter();
 const { smAndDown } = useDisplay();
 
 const typeOptions = Object.entries(t.types).map(([value, x]) => ({ value, ...x }));
-const initialType = t.types[route.query.type] ? route.query.type : "fees";
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const fromQuery = (q) => {
+  // Object.hasOwn: ค่าจาก URL อย่าง ?type=constructor ต้องไม่ตรงกับ property ที่สืบทอดมา
+  const type = typeof q.type === "string" && Object.hasOwn(t.types, q.type) ? q.type : "fees";
+  const from = ISO.test(q.from ?? "") ? q.from : null;
+  const to = ISO.test(q.to ?? "") ? q.to : from;
+  return { type, range: from && to ? [from, to].sort() : [...defaultReportRange] };
+};
+const initial = fromQuery(route.query);
 
 // ---------- ตั้งค่ารายงาน (draft) → รายงานที่แสดง (applied) ----------
-const draft = reactive({ type: initialType, range: [...defaultReportRange] });
-const applied = ref({ type: initialType, range: [...defaultReportRange] });
+const draft = reactive({ type: initial.type, range: [...initial.range] });
+const applied = ref({ type: initial.type, range: [...initial.range] });
 const activeSavedId = ref(null);
 
+// เก็บประเภทและช่วงวันที่ของรายงานที่แสดงไว้ใน query (รีเฟรช / ส่งลิงก์แล้วได้รายงานเดิม)
+const syncQuery = () => {
+  const { type, range } = applied.value;
+  router.replace({ query: { type, from: range[0], to: range[1] } });
+};
 const show = () => {
   const range = draft.range?.length ? [draft.range[0], draft.range[1] ?? draft.range[0]] : [...defaultReportRange];
   draft.range = range;
   applied.value = { type: draft.type, range: [...range] };
   activeSavedId.value = null;
+  syncQuery();
 };
+// เปิดลิงก์ ?type= ขณะอยู่หน้านี้แล้ว (เช่น กดเมนูหรือปุ่มรายงานประจำวันซ้ำ) — แสดงรายงานตาม query ใหม่
+watch(
+  () => route.query,
+  (q) => {
+    const next = fromQuery(q);
+    const cur = applied.value;
+    if (next.type === cur.type && next.range[0] === cur.range[0] && next.range[1] === cur.range[1]) return;
+    Object.assign(draft, { type: next.type, range: [...next.range] });
+    applied.value = next;
+    activeSavedId.value = null;
+  }
+);
 
 const def = computed(() => t.types[applied.value.type]);
 const rows = computed(() => buildReport(applied.value.type, applied.value.range));
@@ -98,24 +130,26 @@ const chart = computed(() => {
   };
 });
 
-// ---------- ส่งออก ----------
-const fileName = computed(() => `report-${def.value.file}_${applied.value.range[0]}_${applied.value.range[1]}`);
+// ---------- ส่งออก CSV ----------
+// ชื่อไฟล์ = {ชื่อรายงาน}_{จาก}_ถึง_{ถึง}.csv (พ.ศ.) · เงิน / ร้อยละเป็นทศนิยม 2 ตำแหน่ง ไม่มีจุลภาค (Excel คำนวณต่อได้) · สถานะใช้ label
+const fileName = computed(() => t.actions.file(def.value.label, fileStamp(applied.value.range[0]), fileStamp(applied.value.range[1])));
 const csvCell = (row, h) => {
   if (row[h.key] === null || row[h.key] === undefined) return "";
   if (h.format === "date") return formatDate(row[h.key]);
   if (h.format === "status") return t.statuses[row[h.key]].label;
-  if (h.format === "percent") return row[h.key].toFixed(2);
+  if (h.format === "percent" || h.format === "money") return row[h.key].toFixed(2);
   return row[h.key];
 };
 const exportCsv = () => {
+  const name = `${fileName.value}.csv`;
   downloadCsv(
-    `${fileName.value}.csv`,
+    name,
     headers.value.map((h) => h.title),
     rows.value.map((r) => headers.value.map((h) => csvCell(r, h)))
   );
-  notify(t.actions.csvDone(fileName.value));
+  useAuditStore().record("reports", "export", name);
+  notify(t.actions.csvDone(name));
 };
-const exportExcel = () => notify(t.actions.excelDone(fileName.value));
 
 // ---------- รายงานที่บันทึกไว้ ----------
 const saved = ref(savedReports.map((r) => ({ ...r, range: [...r.range] })));
@@ -125,6 +159,7 @@ const openSaved = (r) => {
   Object.assign(draft, { type: r.type, range: [...r.range] });
   applied.value = { type: r.type, range: [...r.range] };
   activeSavedId.value = r.id;
+  syncQuery();
   notify(t.saved.loaded(r.name));
 };
 
@@ -165,10 +200,7 @@ const notify = (text) => Object.assign(snack, { show: true, text });
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
         <SecondaryButton icon="far fa-bookmark" @click="addSaved">{{ t.actions.save }}</SecondaryButton>
-        <SecondaryButton icon="fas fa-file-csv" :disabled="!rows.length" @click="exportCsv">{{ t.actions.csv }}</SecondaryButton>
-        <v-btn color="primary" prepend-icon="fas fa-file-excel" :height="size['control-lg']" :disabled="!rows.length" @click="exportExcel">
-          {{ t.actions.excel }}
-        </v-btn>
+        <v-btn color="primary" prepend-icon="fas fa-file-csv" :disabled="!rows.length" @click="exportCsv">{{ common.actions.exportCsv }}</v-btn>
       </template>
     </PageHeader>
 
@@ -180,7 +212,7 @@ const notify = (text) => Object.assign(snack, { show: true, text });
             <ReportTypePicker v-model="draft.type" :options="typeOptions" :label="t.settings.type" class="mb-5" />
             <FieldLabel :label="t.settings.range" for="rp-range" />
             <DateField id="rp-range" v-model="draft.range" range :placeholder="t.settings.rangePlaceholder" class="mb-5" />
-            <v-btn type="submit" color="primary" block prepend-icon="fas fa-chart-column" :height="size['control-lg']">
+            <v-btn type="submit" color="primary" block prepend-icon="fas fa-chart-column">
               {{ t.settings.submit }}
             </v-btn>
           </v-form>
@@ -188,7 +220,7 @@ const notify = (text) => Object.assign(snack, { show: true, text });
 
         <SectionCard :title="t.saved.title" :subtitle="t.saved.subtitle(saved.length)" flush>
           <template #actions>
-            <v-btn variant="text" color="primary" size="small" prepend-icon="fas fa-plus" @click="addSaved">
+            <v-btn variant="text" color="primary" :height="size['control-sm']" prepend-icon="fas fa-plus" @click="addSaved">
               {{ t.actions.save }}
             </v-btn>
           </template>

@@ -49,3 +49,96 @@ body,
 .v-snackbar .v-snackbar__wrapper {
   min-width: min(var(--pf-size-snackbar-min), calc(100vw - 2 * var(--pf-space-8)));
 }
+
+/* ฟอร์มใน Dialog: ช่องที่ซ้อนกันแนวตั้งห่าง space-16 (v-row dense ให้ 4 + 4 = 8 → เติม row-gap อีก 8)
+   ตั้งที่เดียวสำหรับทุก Dialog — ไม่กระทบ FilterCard / ฟอร์มบนหน้า (ไม่ได้อยู่ใน .v-dialog) */
+.v-dialog .v-form .v-row.v-row--dense {
+  row-gap: var(--pf-space-8);
+}
+
+/* ---------- ขนาด control (components/README.md หัวข้อ "ขนาด control" · docs/design/v0.3.13-production-look.md ข้อ 11) ----------
+   หลังบ้าน: ช่องกรอก (density compact จาก plugins/vuetify.js) และปุ่มข้อความสูง control-md 40 px
+   Portal / Auth (.pf-touch ที่ PortalLayout / AuthLayout): ช่องกรอก comfortable และปุ่มข้อความสูง control-lg 48 px
+   ปุ่มที่ส่ง :height เองยังได้ค่านั้น (style inline ชนะ) — ห้ามเพิ่ม override ใหม่ในหน้า
+   selector 2 ชั้นขึ้นไปให้ชนะ CSS ของ Vuetify ที่โหลดตาม component ภายหลัง */
+.v-btn.v-btn--size-default:not(.v-btn--icon) {
+  --v-btn-height: var(--pf-size-control-md);
+}
+.v-btn.v-btn--size-default:not(.v-btn--icon):not(.v-tab) .v-icon.v-icon--size-default {
+  font-size: var(--pf-size-icon-sm);
+}
+.pf-touch .v-btn.v-btn--size-default:not(.v-btn--icon) {
+  --v-btn-height: var(--pf-size-control-lg);
+}
+.pf-touch .v-btn.v-btn--size-default:not(.v-btn--icon):not(.v-tab):not(.v-btn-group .v-btn) {
+  padding-inline: var(--pf-space-20);
+  font-size: var(--pf-type-label-lg-size);
+  line-height: var(--pf-type-label-lg-line);
+}
+.pf-touch .v-btn.v-btn--size-default:not(.v-btn--icon):not(.v-tab) .v-icon.v-icon--size-default {
+  font-size: calc(var(--pf-size-icon-sm) + var(--pf-space-2));
+}
+
+/* ช่องกรอก: ตัวอักษร body-sm (หลังบ้าน) / body-md (Portal, Auth — กัน iOS ซูมเมื่อโฟกัส) · padding แนวนอน 12 · placeholder สี text-tertiary (ไม่ลด opacity) */
+.v-input .v-field.v-field--variant-outlined {
+  --v-field-padding-start: var(--pf-space-12);
+  --v-field-padding-end: var(--pf-space-12);
+  font-size: var(--pf-type-body-sm-size);
+  letter-spacing: 0;
+}
+.pf-touch .v-input .v-field.v-field--variant-outlined {
+  font-size: var(--pf-type-body-md-size);
+}
+.v-input .v-field.v-field--no-label input::placeholder,
+.v-input .v-field.v-field--no-label textarea::placeholder {
+  color: rgb(var(--v-theme-text-tertiary));
+  opacity: 1;
+}
+/* ไอคอนในช่อง (แว่นขยาย, ปฏิทิน, ลูกศร select) 16 px */
+.v-input .v-field .v-field__prepend-inner > .v-icon,
+.v-input .v-field .v-field__append-inner > .v-icon,
+.v-input .v-field .v-field__clearable > .v-icon {
+  font-size: var(--pf-size-icon-sm);
+}
+
+/* ---------- พิมพ์ / บันทึก PDF (utils/download.js printElement) ----------
+   printElement คัดลอกเอกสารไปไว้ใน .pf-print-root ใต้ <body> (ติด data-print-target) แล้วใส่ class pf-printing ที่ <body>
+   ตอนพิมพ์แสดงเฉพาะเอกสารนั้น · .pf-print-only = แม่แบบเอกสารที่ซ่อนบนจอ (เช่น B-09, B-11) แต่พิมพ์ได้ */
+.pf-print-root,
+.pf-print-only {
+  display: none;
+}
+@media print {
+  /* เปิด dialog อยู่ Vuetify ตรึง html ไว้ (position: fixed) ทำให้พิมพ์ได้หน้าเดียว — ปลดตอนพิมพ์ */
+  html.v-overlay-scroll-blocked {
+    position: static !important;
+    top: auto !important;
+    left: auto !important;
+    overflow: visible !important;
+  }
+  body.pf-printing > :not(.pf-print-root) {
+    display: none !important;
+  }
+  body.pf-printing * {
+    visibility: hidden;
+  }
+  body.pf-printing [data-print-target],
+  body.pf-printing [data-print-target] * {
+    visibility: visible;
+  }
+  body.pf-printing .pf-print-root {
+    display: block;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body.pf-printing [data-print-target] {
+    width: 100%;
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+  }
+  .pf-print-only[data-print-target] {
+    display: block;
+  }
+}

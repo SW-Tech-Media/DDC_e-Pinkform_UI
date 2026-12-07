@@ -48,7 +48,6 @@ function reset() {
             :placeholder="t.search"
             :aria-label="t.search"
             prepend-inner-icon="fas fa-magnifying-glass"
-            density="compact"
             hide-details
             clearable
             class="search"

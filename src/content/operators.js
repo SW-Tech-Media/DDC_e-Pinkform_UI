@@ -1,5 +1,6 @@
 // ข้อความหน้า D08 · ทะเบียนผู้ประกอบการ (+ แท็บพิจารณาอนุมัติ THNSW B-04)
 import { formatNumber } from "@/utils/format.js";
+import { common } from "./common.js";
 
 export const operatorsText = {
   breadcrumb: [{ title: "งานบริการ" }, { title: "ทะเบียนผู้ประกอบการ" }],
@@ -84,7 +85,23 @@ export const operatorsText = {
     saved: (name) => `บันทึกข้อมูล ${name} เรียบร้อยแล้ว`,
     added: (name) => `เพิ่ม ${name} เข้าทะเบียนแล้ว`,
     deleted: (name) => `ลบ ${name} เรียบร้อยแล้ว`,
-    exported: "ส่งออกไฟล์ Excel ตามเงื่อนไขที่ค้นหาแล้ว (Prototype)",
+    exported: (n) => common.feedback.exported("รายชื่อผู้ประกอบการ", n),
+  },
+
+  // ส่งออก CSV รายชื่อในทะเบียนที่ตรงตัวกรอง — ชื่อไฟล์ ผู้ประกอบการ_<พ.ศ.-MM-DD>.csv
+  export: {
+    file: "ผู้ประกอบการ",
+    headers: {
+      taxId: "เลขประจำตัวผู้เสียภาษี",
+      branch: "สาขา",
+      nameTh: "ชื่อบริษัท (ไทย)",
+      nameEn: "ชื่อบริษัท (Eng)",
+      type: "ประเภทกิจการ",
+      service: "ประเภทบริการ",
+      nswId: "NSW Register ID",
+      access: "สิทธิการเข้าใช้งาน",
+      lastRequest: "ยื่นคำขอล่าสุด",
+    },
   },
 
   historyBy: "ระบบ",

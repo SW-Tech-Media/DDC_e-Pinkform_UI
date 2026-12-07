@@ -1,12 +1,14 @@
 // ข้อความหน้า B-22 · จัดการแบบสอบถามและผล (เสนอเพิ่ม — TOR 4.5, 4.5.1)
 
+import { common } from "@/content/common.js";
+
 export const surveysAdminText = {
   breadcrumb: [{ title: "ผู้ดูแลระบบ" }, { title: "แบบสอบถามความพึงพอใจ" }],
   title: "จัดการแบบสอบถามและผล",
-  description: "ผลการประเมินความพึงพอใจจากเว็บไซต์ (P-06) และตั้งค่าคำถามของแบบสอบถาม",
+  description: "ผลการประเมินความพึงพอใจจากเว็บไซต์ประชาสัมพันธ์ และตั้งค่าคำถามของแบบสอบถาม",
   actions: {
-    exportCsv: "ส่งออก CSV",
-    exported: (n) => `ส่งออกคำตอบ ${n} รายการเป็นไฟล์ CSV แล้ว`,
+    exportCsv: common.actions.exportCsv,
+    exported: (n) => common.feedback.exported("ผลแบบสอบถาม", n),
     previewForm: "ดูแบบสอบถามบนเว็บ",
     addQuestion: "เพิ่มคำถาม",
   },
@@ -45,7 +47,8 @@ export const surveysAdminText = {
     noComment: "–",
   },
   csv: {
-    filename: "survey-responses.csv",
+    // stamp = fileStamp() → "ผลแบบสอบถาม_2569-10-26.csv"
+    filename: (stamp) => `ผลแบบสอบถาม_${stamp}.csv`,
     columns: ["วันเวลา", "ผู้ตอบ", "ความสะดวก", "ความรวดเร็ว", "ความถูกต้อง", "ข่าวสาร", "ความปลอดภัย", "โดยรวม", "ข้อเสนอแนะ"],
   },
   questions: {
@@ -78,7 +81,7 @@ export const surveysAdminText = {
     type: "ประเภทคำตอบ",
     required: "บังคับตอบ",
     active: "เปิดใช้งาน",
-    preview: "ตัวอย่างคำตอบ",
+    preview: "รูปแบบคำตอบ",
     textPreview: "ช่องกรอกข้อความอิสระ",
     requiredMsg: "กรุณากรอกคำถาม",
     save: "บันทึกคำถาม",

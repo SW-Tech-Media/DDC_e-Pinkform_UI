@@ -13,7 +13,6 @@ import { common } from "@/content/common.js";
 import { operatorAccess, operatorServices, operatorTypes } from "@/mocks/operators.js";
 import { nspProviders, nspServices } from "@/mocks/thnsw.js";
 import { formatDate, formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 import { useDisplay } from "vuetify";
 import { checkStatus, itemStatus } from "./check-status.js";
 
@@ -156,15 +155,15 @@ const pending = computed(() => r.value && !r.value.decision);
 
     <template #actions>
       <template v-if="pending">
-        <SecondaryButton height="control-md" @click="open = false">{{ common.actions.close }}</SecondaryButton>
-        <v-btn variant="outlined" color="error" prepend-icon="fas fa-xmark" :height="size['control-md']" @click="emit('reject', r)">
+        <SecondaryButton @click="open = false">{{ common.actions.close }}</SecondaryButton>
+        <v-btn variant="outlined" color="error" prepend-icon="fas fa-xmark" @click="emit('reject', r)">
           {{ t.actions.reject }}
         </v-btn>
-        <v-btn color="primary" prepend-icon="fas fa-check" :height="size['control-md']" @click="emit('approve', r)">
+        <v-btn color="primary" prepend-icon="fas fa-check" @click="emit('approve', r)">
           {{ t.actions.approve }}
         </v-btn>
       </template>
-      <v-btn v-else color="primary" :height="size['control-md']" @click="open = false">{{ common.actions.close }}</v-btn>
+      <v-btn v-else color="primary" @click="open = false">{{ common.actions.close }}</v-btn>
     </template>
   </AppDialog>
 </template>

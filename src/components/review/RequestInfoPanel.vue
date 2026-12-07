@@ -4,9 +4,11 @@
 import { computed, reactive, ref } from "vue";
 import AlertBox from "@/components/AlertBox.vue";
 import FieldLabel from "@/components/FieldLabel.vue";
+import SecondaryButton from "@/components/SecondaryButton.vue";
 import KeyValueRows from "./KeyValueRows.vue";
 import { reviewText } from "@/content/review.js";
 import { formatDate } from "@/utils/format.js";
+import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -62,15 +64,15 @@ const save = () => {
       <v-row dense>
         <v-col v-for="[g, k, label] in fields" :key="g + k" cols="12" sm="6">
           <FieldLabel :label="label" :for="`edit-${g}-${k}`" />
-          <v-text-field :id="`edit-${g}-${k}`" v-model="form[g][k]" hide-details density="comfortable" />
+          <v-text-field :id="`edit-${g}-${k}`" v-model="form[g][k]" />
         </v-col>
         <v-col cols="12" sm="6">
           <FieldLabel :label="t.transport" for="edit-transport" />
-          <v-select id="edit-transport" v-model="form.consignee.transport" :items="t.transports" hide-details density="comfortable" />
+          <v-select id="edit-transport" v-model="form.consignee.transport" :items="t.transports" />
         </v-col>
       </v-row>
       <div class="d-flex justify-end ga-3 mt-5">
-        <v-btn variant="outlined" color="secondary" @click="editing = false">{{ t.cancel }}</v-btn>
+        <SecondaryButton @click="editing = false">{{ t.cancel }}</SecondaryButton>
         <v-btn color="primary" prepend-icon="fas fa-floppy-disk" @click="save">{{ t.save }}</v-btn>
       </div>
     </template>
@@ -83,7 +85,16 @@ const save = () => {
       <v-col cols="12" md="6">
         <div class="d-flex align-center justify-space-between ga-2 mb-4">
           <h3 class="pf-type-h4 text-text-brand">{{ t.consignee }}</h3>
-          <v-btn v-if="!locked" variant="text" color="primary" size="small" prepend-icon="fas fa-pen" @click="startEdit">
+          <!-- ปุ่มลิงก์รองในหัวการ์ด: control-sm 32 (components/README.md หัวข้อ "ขนาด control") -->
+          <v-btn
+            v-if="!locked"
+            variant="text"
+            color="primary"
+            size="small"
+            :height="size['control-sm']"
+            prepend-icon="fas fa-pen"
+            @click="startEdit"
+          >
             {{ t.edit }}
           </v-btn>
         </div>

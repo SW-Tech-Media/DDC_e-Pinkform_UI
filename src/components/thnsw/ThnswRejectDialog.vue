@@ -6,7 +6,6 @@ import FieldLabel from "@/components/FieldLabel.vue";
 import SecondaryButton from "@/components/SecondaryButton.vue";
 import { thnswText as t } from "@/content/thnsw.js";
 import { common } from "@/content/common.js";
-import { size } from "@/design/tokens.js";
 
 const props = defineProps({
   request: { type: Object, default: null },
@@ -69,8 +68,8 @@ const submit = () => {
       </div>
     </div>
     <template #actions>
-      <SecondaryButton height="control-md" @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
-      <v-btn color="error" prepend-icon="fas fa-xmark" :height="size['control-md']" :disabled="!reason.trim()" @click="submit">
+      <SecondaryButton @click="open = false">{{ common.actions.cancel }}</SecondaryButton>
+      <v-btn color="error" prepend-icon="fas fa-xmark" :disabled="!reason.trim()" @click="submit">
         {{ t.reject.confirm }}
       </v-btn>
     </template>

@@ -15,7 +15,6 @@ import RatingScale from "@/components/portal-pages/RatingScale.vue";
 import { surveyOptions as o, surveyText as t } from "@/content/portal-pages.js";
 import { surveySubmission } from "@/mocks/portal-pages.js";
 import { formatDateTime } from "@/utils/format.js";
-import { size } from "@/design/tokens.js";
 
 const emptyRatings = () => Object.fromEntries(o.aspects.map((a) => [a.key, null]));
 
@@ -87,7 +86,7 @@ const summary = computed(() => [
           </div>
           <div class="d-flex flex-wrap justify-center ga-3 mt-6">
             <SecondaryButton icon="fas fa-rotate-left" @click="again">{{ t.thanks.again }}</SecondaryButton>
-            <v-btn color="primary" variant="flat" :height="size['control-lg']" prepend-icon="fas fa-house" :to="{ name: 'portal-home' }">
+            <v-btn color="primary" variant="flat" prepend-icon="fas fa-house" :to="{ name: 'portal-home' }">
               {{ t.thanks.home }}
             </v-btn>
           </div>
@@ -119,7 +118,6 @@ const summary = computed(() => [
                     :items="o.channels"
                     :placeholder="t.respondent.channelPlaceholder"
                     :rules="rules.required"
-                    density="comfortable"
                   />
                 </v-col>
                 <v-col cols="12" sm="6">
@@ -132,7 +130,6 @@ const summary = computed(() => [
                     :hint="t.respondent.emailHint"
                     persistent-hint
                     prepend-inner-icon="far fa-envelope"
-                    density="comfortable"
                   />
                 </v-col>
               </v-row>
@@ -183,7 +180,7 @@ const summary = computed(() => [
               <template #footer>
                 <div class="d-flex flex-wrap justify-end ga-3">
                   <SecondaryButton icon="fas fa-eraser" @click="reset">{{ t.reset }}</SecondaryButton>
-                  <v-btn type="submit" color="accent" variant="flat" :height="size['control-lg']" prepend-icon="far fa-paper-plane">
+                  <v-btn type="submit" color="accent" variant="flat" prepend-icon="far fa-paper-plane">
                     {{ t.submit }}
                   </v-btn>
                 </div>

@@ -1,6 +1,7 @@
 <script setup>
 // B-10 · ข้อมูลใบรับรองฯ (TOR 4.4.3) — ยังไม่มีใน Figma ใช้สไตล์ D09 / D13
-// ตัวกรองตาม 4.4.3 (2) · ตารางตาม 4.4.3 (1) · View = dialog ตัวอย่างใบรับรองฯ + ดาวน์โหลด PDF / XML
+// ตัวกรองตาม 4.4.3 (2) · ตารางตาม 4.4.3 (1) · View = dialog ใบรับรองฯ + พิมพ์ / บันทึก PDF · ดาวน์โหลด XML
+// ส่งออก CSV = ทุกแถวที่ตรงตัวกรองและแท็บ (ไม่ใช่เฉพาะหน้าที่แสดง) · ทุกการส่งออก / ดาวน์โหลด / พิมพ์บันทึก Audit (TOR 4.1.15)
 import { computed, reactive, ref } from "vue";
 import AdminLayout from "@/layouts/AdminLayout.vue";
 import PageHeader from "@/components/PageHeader.vue";
@@ -19,10 +20,11 @@ import CertificateViewDialog from "@/components/certificates/CertificateViewDial
 import { certificatesText as t } from "@/content/certificates.js";
 import { common } from "@/content/common.js";
 import { certificates, certificateToday, eLicensingStatuses } from "@/mocks/certificates.js";
-import { formatDate, formatMonthYear, formatNumber, formatTime } from "@/utils/format.js";
-import { useSessionStore } from "@/stores/session.js";
+import { formatDate, formatDateTime, formatMonthYear, formatNumber, formatTime } from "@/utils/format.js";
+import { downloadCsv } from "@/utils/csv.js";
+import { fileStamp } from "@/utils/download.js";
+import { useAuditStore } from "@/stores/audit.js";
 
-useSessionStore().signInAs("somrudee");
 
 const rows = ref(certificates.map((c) => ({ ...c })));
 // ----- การ์ดสรุป: นับจากรายการใบรับรองฯ (ส่งใหม่แล้วตัวเลขเปลี่ยนตาม) -----
@@ -93,7 +95,32 @@ const openView = (item) => Object.assign(view, { open: true, id: item.id });
 
 const snack = reactive({ show: false, text: "" });
 const notify = (text) => Object.assign(snack, { show: true, text });
-const download = (type) => notify(t.preview.downloaded(current.value.certNo, type));
+// ชั่วคราวจนกว่าจะมี API: backend บันทึก Audit เองเมื่อส่งไฟล์ — menu "certificates" (B-10)
+const audit = useAuditStore();
+const printed = (file) => audit.record("certificates", "download", file);
+const downloaded = (file) => {
+  audit.record("certificates", "download", file);
+  notify(t.preview.downloaded(file));
+};
+
+// ส่งออก CSV — คอลัมน์ตามตาราง ยกเว้นปุ่ม View (หัวคอลัมน์แทน \n ด้วยช่องว่าง)
+const exportHeaders = t.headers.filter((h) => h.key !== "actions");
+const exportValue = {
+  sentAt: (c) => formatDateTime(c.sentAt),
+  company: (c) => c.company,
+  items: (c) => c.items,
+  eLicensing: (c) => eLicensingStatuses[c.eLicensing].label,
+};
+const exportCsv = () => {
+  const file = `${t.exportFile}_${fileStamp()}.csv`;
+  downloadCsv(
+    file,
+    exportHeaders.map((h) => h.title.replace(/\n/g, " ")),
+    filtered.value.map((c) => exportHeaders.map((h) => (exportValue[h.key] ? exportValue[h.key](c) : c[h.key]))),
+  );
+  audit.record("certificates", "export", file);
+  notify(t.exported(filtered.value.length));
+};
 const resend = () => {
   current.value.eLicensing = "sent";
   notify(t.preview.resent(current.value.certNo));
@@ -104,8 +131,8 @@ const resend = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton icon="fas fa-download" :disabled="!filtered.length" @click="notify(t.exported)">
-          {{ common.actions.exportExcel }}
+        <SecondaryButton icon="fas fa-file-csv" :disabled="!filtered.length" @click="exportCsv">
+          {{ common.actions.exportCsv }}
         </SecondaryButton>
       </template>
     </PageHeader>
@@ -179,7 +206,7 @@ const resend = () => {
       </AppDataTable>
     </SectionCard>
 
-    <CertificateViewDialog v-model="view.open" :certificate="current" @download="download" @resend="resend" />
+    <CertificateViewDialog v-model="view.open" :certificate="current" @printed="printed" @downloaded="downloaded" @resend="resend" />
 
     <v-snackbar v-model="snack.show" color="bg-bg-inverse" location="bottom right" :timeout="3000">
       <v-icon icon="fas fa-circle-check" color="text-text-on-inverse-accent" size="small" class="me-2" />
