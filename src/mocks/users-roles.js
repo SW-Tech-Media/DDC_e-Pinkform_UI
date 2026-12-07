@@ -41,6 +41,8 @@ const templates = {
   finance: {
     operators: "10000", requests: "10000", tracking: "10000", certificates: "10000",
     payments: "11101", receipts: "11100", outbreak: "10000", masterData: "10000", reports: "10000",
+    // B-26: แก้เลขแคตตาล็อก อัปโหลดไฟล์ ยืนยันกระทบยอด (ร่างสิทธิ์รอ Q-31)
+    epayment: "11101",
   },
   // ผู้มีอำนาจลงนาม: ดูและอนุมัติคำขอ ดูใบรับรองฯ และรายงาน
   signer: {
@@ -53,6 +55,8 @@ const templates = {
     payments: "10000", receipts: "10000", outbreak: "11110", masterData: "11110", reports: "10000",
     visitors: "10000", content: "10000", surveys: "10000", users: "11100", ebxml: "11100",
     pki: "11110", cpa: "11110", api: "10000", backofficeSync: "11100", auditLog: "10000",
+    // B-26: แก้การเชื่อมต่อธนาคาร / การตั้งค่ารับไฟล์ ไม่ยืนยันกระทบยอด (แบ่งแยกหน้าที่ — รอ Q-31)
+    epayment: "11100",
   },
   // Super Admin: ทุกเมนู ทุกการกระทำ
   superadmin: Object.fromEntries(permissionMenus.map((m) => [m.key, "11111"])),

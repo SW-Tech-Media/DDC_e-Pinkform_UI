@@ -62,18 +62,23 @@ const onInput = (e) => {
 
 <style scoped>
 .cell {
-  flex: 0 1 calc(var(--pf-size-control-lg) + var(--pf-space-8));
-  height: var(--pf-space-64);
+  /* กว้างสุด 56 × 64 ตาม Figma · จอแคบย่อทั้งกว้างและสูงตามสัดส่วนเดิม (7:8) ไม่ให้ช่องผอมสูง */
+  flex: 1 1 0;
+  max-width: calc(var(--pf-size-control-lg) + var(--pf-space-8));
+  aspect-ratio: 7 / 8;
   min-width: 0;
   border: var(--pf-stroke-default) solid rgb(var(--v-theme-border-default));
   transition: border-color var(--pf-motion-duration-fast) var(--pf-motion-easing);
 }
 .cell--filled,
 .cell--current {
-  border: calc(var(--pf-stroke-default) * 2) solid rgb(var(--v-theme-text-brand));
+  /* หนา 2 เท่าด้วยเงาด้านใน ไม่เพิ่มความหนาขอบ — ช่องจึงกว้างเท่ากันทุกสถานะเมื่อย่อบนจอแคบ */
+  border-color: rgb(var(--v-theme-text-brand));
+  box-shadow: inset 0 0 0 var(--pf-stroke-default) rgb(var(--v-theme-text-brand));
 }
 .cell--error {
-  border: calc(var(--pf-stroke-default) * 2) solid rgb(var(--v-theme-error));
+  border-color: rgb(var(--v-theme-error));
+  box-shadow: inset 0 0 0 var(--pf-stroke-default) rgb(var(--v-theme-error));
 }
 .dot {
   width: var(--pf-space-12);

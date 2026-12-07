@@ -37,7 +37,9 @@ export const auditText = {
   ],
   resultCount: (n) => `พบ ${formatNumber(n)} รายการ`,
   view: "ดูรายละเอียด",
+  // ใต้ชื่อรายการ: "แก้ไข n ฟิลด์" เฉพาะการกระทำ "แก้ไข" · การกระทำอื่น (ทดสอบ / อนุมัติ / อัปโหลด …) = จำนวนรายละเอียดที่บันทึก
   changed: (n) => `แก้ไข ${n} ฟิลด์`,
+  recorded: (n) => `รายละเอียด ${n} รายการ`,
   noData: "ไม่พบประวัติที่ตรงกับเงื่อนไข",
   timeSuffix: "น.",
 
@@ -62,6 +64,13 @@ export const auditText = {
     setPassword: { label: "ตั้งรหัสผ่าน", tone: "info" },
     resetPassword: { label: "รีเซ็ตรหัสผ่าน", tone: "warning" },
     export: { label: "ส่งออกข้อมูล", tone: "neutral" },
+    // B-26 ตั้งค่า e-Payment (BR-EP-12)
+    testConnection: { label: "ทดสอบการเชื่อมต่อ", tone: "info" },
+    uploadFile: { label: "อัปโหลดไฟล์", tone: "info" },
+    fetchFile: { label: "ดึงไฟล์", tone: "neutral" },
+    confirmReconcile: { label: "ยืนยันกระทบยอด", tone: "success" },
+    reopenReconcile: { label: "เปิดรอบกระทบยอดใหม่", tone: "danger" },
+    download: { label: "ดาวน์โหลดไฟล์", tone: "neutral" },
   },
 
   menus: {
@@ -71,6 +80,7 @@ export const auditText = {
     requests: "คำขอใบรับรองฯ",
     payments: "ติดตามการชำระเงิน",
     receipts: "ใบเสร็จรับเงิน",
+    epayment: "ตั้งค่า e-Payment",
     outbreak: "พื้นที่โรคระบาด",
     masterData: "ข้อมูลหลักอื่น ๆ",
     users: "ผู้ใช้งานและสิทธิ์",

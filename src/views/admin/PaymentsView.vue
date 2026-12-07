@@ -2,6 +2,8 @@
 // D13 · Admin / Payments – List (B-11) — Figma node 19:3539
 // รายการ = usePaymentsStore().all (ข้อมูลจำลอง + คำสั่งชำระที่เกิดจากการอนุมัติ / ยกเลิกการอนุมัติในรอบนี้)
 // รองรับ query สำหรับลิงก์ / รีเฟรช: ?reference= &ref1= &company= &status=<key ใน paymentStatuses> &bank= &date=YYYY-MM-DD
+// ?detail=<เลขที่อ้างอิง> = เปิดรายละเอียดรายการนั้นทันที (ลิงก์จากรายการในไฟล์กระทบยอด B-26)
+// กระทบยอด: ทำที่ B-26 แท็บไฟล์กระทบยอด (แหล่งข้อมูลเดียว — G-24) ปุ่มในหน้านี้เป็นลิงก์ไปหน้านั้น
 // ตัวกรองวันที่เริ่มต้น = ทุกวัน เพื่อให้คำสั่งชำระที่ค้างจากวันก่อนยังเห็นได้ (การ์ดสรุป / รายงานประจำวันยังนับตามวัน)
 import { computed, reactive, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -32,8 +34,8 @@ session.signInAs("prapaporn");
 const store = usePaymentsStore();
 const route = useRoute();
 const router = useRouter();
-// กระทบยอด = ยืนยันผลกับธนาคาร ใช้สิทธิ์ "อนุมัติ" ของเมนูการชำระเงิน (TOR 4.4.7) — backend เป็นผู้ตรวจจริง
-const canReconcile = computed(() => session.can("payments", "approve"));
+// ปุ่ม "กระทบยอด" แสดงเมื่อบัญชีเห็นเมนูตั้งค่า e-Payment (B-26) — การยืนยันกระทบยอดตรวจสิทธิ์ "อนุมัติ" ที่หน้านั้น
+const canReconcile = computed(() => session.can("epayment"));
 const payments = computed(() => store.all);
 
 // ----- การ์ดสรุป: นับจากรายการชำระ / ใบเสร็จ (ไม่ใช่ตัวเลขคงที่) -----
@@ -113,25 +115,14 @@ const reset = () => {
 const rowClass = (item) => (item.status === "failed" ? "pf-row-highlight" : "");
 const dateLabel = computed(() => (applied.value.date ? formatThaiDate(applied.value.date) : t.filters.allDates));
 
-// Dialog รายละเอียด / กระทบยอด / รายงานประจำวัน
+// Dialog รายละเอียด / รายงานประจำวัน
 const detail = reactive({ open: false, payment: null });
 const openDetail = (payment) => Object.assign(detail, { open: true, payment });
+const linked = typeof route.query.detail === "string" ? payments.value.find((p) => p.id === route.query.detail) : null;
+if (linked) openDetail(linked);
 
 const snack = reactive({ show: false, text: "" });
 const notify = (text) => Object.assign(snack, { show: true, text });
-
-const reconcileOpen = ref(false);
-const reconcileRows = computed(() =>
-  Object.entries(banks).map(([code, name]) => {
-    const paid = byStatus(today.value, "paid").filter((p) => p.bankCode === code);
-    const sum = paid.reduce((a, p) => a + p.amount, 0);
-    return { bank: `${code} · ${name}`, count: paid.length, system: sum, bankAmount: sum };
-  })
-);
-const confirmReconcile = () => {
-  reconcileOpen.value = false;
-  notify(t.reconcile.done(reconcileRows.value.length));
-};
 
 const reportOpen = ref(false);
 const reportRows = computed(() => {
@@ -152,7 +143,7 @@ const downloadReport = () => {
   <AdminLayout :breadcrumb="t.breadcrumb">
     <PageHeader :title="t.title" :description="t.description">
       <template #actions>
-        <SecondaryButton v-if="canReconcile" prepend-icon="fas fa-arrows-rotate" @click="reconcileOpen = true">
+        <SecondaryButton v-if="canReconcile" prepend-icon="fas fa-arrows-rotate" :to="{ name: 'admin-epayment', query: { tab: 'reconcile' } }">
           {{ t.actions.reconcile }}
         </SecondaryButton>
         <v-btn color="primary" prepend-icon="fas fa-download" :height="size['control-lg']" @click="reportOpen = true">
@@ -237,22 +228,6 @@ const downloadReport = () => {
     </v-card>
 
     <PaymentDetailDialog v-model="detail.open" :payment="detail.payment" />
-
-    <AppDialog v-model="reconcileOpen" :title="t.reconcile.title" :subtitle="`${t.reconcile.description} ${formatThaiDate(paymentToday)}`" wide>
-      <v-card class="pf-bordered">
-        <AppDataTable :headers="t.reconcile.headers" :items="reconcileRows" item-value="bank" :paginate="false" :hover="false">
-          <template #item.system="{ item }">{{ formatMoney(item.system) }}</template>
-          <template #item.bankAmount="{ item }">{{ formatMoney(item.bankAmount) }}</template>
-          <template #item.result>
-            <StatusBadge tone="success" dot>{{ t.reconcile.matched }}</StatusBadge>
-          </template>
-        </AppDataTable>
-      </v-card>
-      <template #actions>
-        <v-btn variant="outlined" color="secondary" @click="reconcileOpen = false">{{ common.actions.cancel }}</v-btn>
-        <v-btn color="primary" prepend-icon="fas fa-check" @click="confirmReconcile">{{ t.reconcile.confirm }}</v-btn>
-      </template>
-    </AppDialog>
 
     <AppDialog v-model="reportOpen" :title="t.report.title" :subtitle="`${t.report.date} ${formatThaiDate(paymentToday)}`">
       <div class="d-flex flex-column ga-3">

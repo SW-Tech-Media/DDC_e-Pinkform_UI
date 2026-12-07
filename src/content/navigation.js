@@ -65,6 +65,8 @@ export const adminNav = [
     items: [
       { key: "payments", title: "ติดตามการชำระเงิน", icon: "credit-card", to: { name: "admin-payments" } },
       { key: "receipts", title: "ใบเสร็จรับเงิน", icon: "receipt", to: { name: "admin-receipts" } },
+      // B-26 (เสนอเพิ่ม) — ฝ่ายการเงินใช้แท็บกระทบยอดทุกวัน แท็บเชื่อมต่อเป็นงาน IT
+      { key: "epayment", title: "ตั้งค่า e-Payment", icon: "landmark", to: { name: "admin-epayment" } },
     ],
   },
   {
@@ -106,6 +108,7 @@ export const adminNav = [
 export const adminText = {
   searchPlaceholder: "ค้นหา Reference No. / บริษัท",
   notifications: "การแจ้งเตือน",
+  notificationsAria: (n) => (n ? `การแจ้งเตือน ${n} รายการ` : "การแจ้งเตือน ไม่มีรายการใหม่"),
   logout: "ออกจากระบบ",
   // สลับบทบาทเพื่อสาธิตเมนูตามสิทธิ์ (เฉพาะ Prototype — ระบบจริงสิทธิ์มาจากบัญชีที่เข้าสู่ระบบ)
   demo: {

@@ -73,20 +73,6 @@ export const paymentsText = {
     cancelledNote: (at, reason) => `เจ้าหน้าที่ยกเลิกการอนุมัติคำขอเมื่อ ${at} · เหตุผล: ${reason} · แจ้งยกเลิกคำสั่งชำระไปยังธนาคารผ่าน NSW แล้ว`,
     empty: "–",
   },
-  reconcile: {
-    title: "กระทบยอดกับธนาคาร",
-    description: "เทียบยอดคำสั่งชำระเงินกับผลการชำระที่ธนาคารส่งผ่านระบบ NSW ประจำวันที่",
-    headers: [
-      { title: "ธนาคาร", key: "bank" },
-      { title: "รายการ", key: "count", align: "end" },
-      { title: "ยอดระบบ (บาท)", key: "system", align: "end" },
-      { title: "ยอดธนาคาร (บาท)", key: "bankAmount", align: "end" },
-      { title: "ผล", key: "result" },
-    ],
-    matched: "ตรงกัน",
-    confirm: "ยืนยันกระทบยอด",
-    done: (n) => `กระทบยอดเรียบร้อย ตรงกันทั้งหมด ${n} ธนาคาร`,
-  },
   report: {
     title: "รายงานการชำระเงินประจำวัน",
     date: "ประจำวันที่",

@@ -47,6 +47,7 @@ const view = {
   cpa: () => import("@/views/admin/CpaView.vue"),
   api: () => import("@/views/admin/ApiMonitorView.vue"),
   backofficeSync: () => import("@/views/admin/BackofficeSyncView.vue"),
+  epayment: () => import("@/views/admin/EpaymentView.vue"),
   portalPending: () => import("@/views/portal/PortalPendingView.vue"),
   adminPending: () => import("@/views/admin/AdminPendingView.vue"),
   forbidden: () => import("@/views/admin/ForbiddenView.vue"),
@@ -113,6 +114,10 @@ export const screens = [
   s("admin", "admin-api", "/admin/api", view.api, "ติดตามการเชื่อมโยง API", [], "B-24", { proposed: true }),
   s("admin", "admin-forbidden", "/admin/forbidden", view.forbidden, "ไม่มีสิทธิ์เข้าใช้งาน", [], "B-00", { proposed: true }),
   s("admin", "admin-backoffice-sync", "/admin/backoffice-sync", view.backofficeSync, "ส่งข้อมูลระบบงานภายใน DDC", [], "B-25", { proposed: true }),
+  s("admin", "admin-epayment", "/admin/epayment", view.epayment, "ตั้งค่า e-Payment และกระทบยอด", [], "B-26", {
+    proposed: true,
+    hint: "แท็บ: ?tab=bank | catalog | reconcile | rules · สิทธิ์รายแท็บ: ?as=thanakorn.s (IT) / ?as=prapaporn.m (การเงิน)",
+  }),
 ];
 
 export const screenByName = Object.fromEntries(screens.map((x) => [x.name, x]));

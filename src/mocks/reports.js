@@ -54,6 +54,10 @@ function day(dateIso) {
   return { date: dateIso, requests, paid, failed, certificates: paid, receipts: paid, cancelled, amount: paid * serviceFee };
 }
 
+// ตัวอย่างยอดไม่ตรง (ผลต่าง = ยอดธนาคาร − ยอดระบบ) — ตรงกับรอบที่ยังไม่ยืนยันกระทบยอดใน B-26 แท็บไฟล์กระทบยอด (mocks/epayment.js)
+//   รอบ 25 ต.ค.: ธนาคาร 006 ธนาคารแจ้งยอด 600.00 ของคำสั่งชำระ 300.00 · ธนาคาร 002 ธนาคารแจ้งรับเงินรายการที่ระบบได้ผล "ไม่สำเร็จ"
+const reconDiffs = { "2026-10-25": { "006": serviceFee, "002": serviceFee } };
+
 // ---------- รายงานแต่ละประเภท (คืนค่า rows ตาม key ใน content/reports.js) ----------
 const builders = {
   // รายงานผู้ประกอบการ — จำนวนคำขอ / ใบรับรองฯ / ค่าบริการ แยกรายบริษัท
@@ -113,8 +117,7 @@ const builders = {
         return a + (i === 0 ? paid - share * (codes.length - 1) : share);
       }, 0);
       const system = count * serviceFee;
-      // ตัวอย่างยอดไม่ตรง: ธนาคาร 002 วันที่ 23 ต.ค. (รอธนาคารส่งไฟล์ยืนยันเพิ่มเติม)
-      const diff = code === "002" && days.includes("2026-10-23") ? -serviceFee : 0;
+      const diff = Object.entries(reconDiffs).reduce((a, [date, byBank]) => a + (days.includes(date) ? byBank[code] ?? 0 : 0), 0);
       return { id: code, bank: `${code} · ${banks[code]}`, count, system, bankAmount: system + diff, diff, result: diff ? "mismatch" : "matched" };
     });
   },

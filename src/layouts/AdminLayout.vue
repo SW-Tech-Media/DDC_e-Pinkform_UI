@@ -13,6 +13,9 @@ import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 import { useReviewStore } from "@/stores/review.js";
 import { requests } from "@/mocks/requests.js";
+import { epaymentText } from "@/content/epayment.js";
+import { bankName, useEpaymentStore } from "@/stores/epayment.js";
+import { formatDate } from "@/utils/format.js";
 
 defineProps({
   breadcrumb: { type: Array, default: () => [] },
@@ -44,6 +47,29 @@ watch(
   () => !!route.meta.permission && !session.can(route.meta.permission),
   (denied) => denied && router.replace({ name: "admin-forbidden", query: { menu: route.meta.permission } }),
   { immediate: true }
+);
+
+// กระดิ่งแจ้งเตือน — ตอนนี้มีเฉพาะการแจ้งเตือนของ B-26 (ไฟล์ไม่มา / ผิดรูปแบบ / พบรายการไม่ตรง / เชื่อมต่อธนาคารล้มเหลว)
+// แสดงตามกติกาแท็บ 4 ของ B-26 และสิทธิ์ดูเมนู `epayment` (AC-43) — จุดแดงแสดงเมื่อมีรายการ
+const epayment = useEpaymentStore();
+const alertText = epaymentText.alerts;
+const alertIcons = { missing: "fas fa-file-circle-xmark", invalid: "fas fa-file-circle-exclamation", mismatched: "fas fa-not-equal", awaiting: "fas fa-check-double", connection: "fas fa-plug-circle-xmark" };
+const notifications = computed(() =>
+  epayment.alerts.map((a) => {
+    if (a.kind === "connection") {
+      return { key: a.key, icon: alertIcons.connection, title: alertText.connection(bankName(a.bankCode)), caption: "", to: { name: "admin-epayment", query: { tab: "bank" } } };
+    }
+    const caption = alertText.fileCaption[a.status];
+    // รอบที่จัดการรายการไม่ตรงครบแล้ว เหลือเพียงกดยืนยัน
+    const awaiting = a.status === "mismatched" && a.open === 0;
+    return {
+      key: a.key,
+      icon: awaiting ? alertIcons.awaiting : alertIcons[a.status],
+      title: alertText.file(awaiting ? alertText.awaitingConfirm : epaymentText.reconcile.fileStatuses[a.status].label, bankName(a.bankCode), formatDate(a.date)),
+      caption: typeof caption === "function" ? caption(a.open) : caption,
+      to: { name: "admin-epayment", query: { tab: "reconcile" } },
+    };
+  })
 );
 
 // สลับบทบาทสาธิต (เฉพาะ Prototype)
@@ -113,11 +139,33 @@ const logout = () => {
         hide-details
         class="topbar__search flex-grow-0"
       />
-      <v-btn icon variant="outlined" color="border-default" size="small" :aria-label="adminText.notifications">
-        <v-badge dot color="accent">
-          <v-icon icon="far fa-bell" color="icon-default" size="small" />
-        </v-badge>
-      </v-btn>
+      <v-menu location="bottom end">
+        <template #activator="{ props }">
+          <v-btn
+            v-bind="props"
+            icon
+            variant="outlined"
+            color="border-default"
+            size="small"
+            :aria-label="adminText.notificationsAria(notifications.length)"
+          >
+            <v-badge dot color="accent" :model-value="notifications.length > 0">
+              <v-icon icon="far fa-bell" color="icon-default" size="small" />
+            </v-badge>
+          </v-btn>
+        </template>
+        <v-list density="compact" class="topbar__notifications" :aria-label="alertText.title">
+          <v-list-subheader class="pf-type-caption-strong text-text-tertiary">{{ alertText.title }}</v-list-subheader>
+          <v-list-item v-for="n in notifications" :key="n.key" :value="n.key" :to="n.to" :active="false" lines="two">
+            <template #prepend>
+              <v-icon :icon="n.icon" color="status-danger-fg" size="small" class="me-3" />
+            </template>
+            <v-list-item-title class="pf-type-body-sm-strong text-text-primary notification__text">{{ n.title }}</v-list-item-title>
+            <v-list-item-subtitle v-if="n.caption" class="pf-type-caption text-text-secondary notification__text">{{ n.caption }}</v-list-item-subtitle>
+          </v-list-item>
+          <v-list-item v-if="!notifications.length" class="pf-type-body-sm text-text-secondary">{{ alertText.empty }}</v-list-item>
+        </v-list>
+      </v-menu>
       <v-menu>
         <template #activator="{ props }">
           <button v-bind="props" class="d-flex align-center ga-3 text-start">
@@ -177,6 +225,13 @@ const logout = () => {
 .topbar__crumbs :deep(.v-breadcrumbs-item--disabled) {
   opacity: 1;
   color: rgb(var(--v-theme-text-primary));
+}
+.topbar__notifications {
+  width: min(calc(var(--pf-size-desktop-search) + var(--pf-space-40)), calc(100vw - 2 * var(--pf-space-16)));
+}
+.notification__text {
+  white-space: normal;
+  opacity: 1;
 }
 .topbar__search {
   width: var(--pf-size-desktop-search);

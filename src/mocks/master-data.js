@@ -19,13 +19,13 @@ export const ddcOrganization = {
 const seq = (rows) => rows.map((r, i) => ({ id: i + 1, seq: i + 1, ...r }));
 
 export const masterRows = {
-  // (2) บัญชีธนาคาร DDC
+  // (2) บัญชีธนาคาร DDC — bankCode = รหัสธนาคาร ใช้ผูกบัญชีรับเงินกับธนาคารใน B-26 (G-25)
   bankAccounts: seq([
-    { accountNo: "067-6-01458-2", accountName: "กรมควบคุมโรค (ค่าธรรมเนียมใบรับรองฯ)", bank: "ธนาคารกรุงไทย", paymentType: "Cross Bank Bill Payment" },
-    { accountNo: "067-6-01459-0", accountName: "กรมควบคุมโรค (ค่าธรรมเนียมใบรับรองฯ)", bank: "ธนาคารกรุงไทย", paymentType: "Bill Payment (เคาน์เตอร์ธนาคาร)" },
-    { accountNo: "123-0-45678-9", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารกรุงเทพ", paymentType: "Cross Bank Bill Payment" },
-    { accountNo: "098-2-33120-4", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารไทยพาณิชย์", paymentType: "QR Payment (Thai QR)" },
-    { accountNo: "020-1-77805-6", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารออมสิน", paymentType: "Bill Payment (เคาน์เตอร์ธนาคาร)" },
+    { accountNo: "067-6-01458-2", accountName: "กรมควบคุมโรค (ค่าธรรมเนียมใบรับรองฯ)", bank: "ธนาคารกรุงไทย", bankCode: "006", paymentType: "Cross Bank Bill Payment" },
+    { accountNo: "067-6-01459-0", accountName: "กรมควบคุมโรค (ค่าธรรมเนียมใบรับรองฯ)", bank: "ธนาคารกรุงไทย", bankCode: "006", paymentType: "Bill Payment (เคาน์เตอร์ธนาคาร)" },
+    { accountNo: "123-0-45678-9", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารกรุงเทพ", bankCode: "002", paymentType: "Cross Bank Bill Payment" },
+    { accountNo: "098-2-33120-4", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารไทยพาณิชย์", bankCode: "014", paymentType: "QR Payment (Thai QR)" },
+    { accountNo: "020-1-77805-6", accountName: "กรมควบคุมโรค เงินรายได้", bank: "ธนาคารออมสิน", bankCode: "030", paymentType: "Bill Payment (เคาน์เตอร์ธนาคาร)" },
   ]),
 
   // (3) ผู้มีอำนาจลงนามใบรับรองฯ

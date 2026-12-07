@@ -49,9 +49,9 @@
 | `EmptyState`       | สถานะว่าง (State/Empty & Error)            | `icon`, `tone`, `title`, `description` · slot `actions`                                       |
 | `PatchNotesDialog` | Dialog Patch Notes                       | `v-model`                                                                                    |
 | `PortalFooter`     | Footer ของ Portal (อยู่ใน PortalLayout แล้ว) | —                                                                                            |
-| `AppDialog`        | Dialog มาตรฐาน (Modal/Dialog)             | `title`, `subtitle`, `wide` · `v-model` · slot default, `actions`                            |
-| `ConfirmDialog`    | Dialog ยืนยัน                             | `title`, `message`, `confirmText`, `icon`, `tone`, `danger` · `v-model` · emit `confirm`      |
-| `DateField`        | ช่องเลือกวันที่ / ช่วงวันที่ (ปี พ.ศ.)          | `range`, `placeholder`, `clearable`, `id`, `min` · `v-model` (ISO string หรือ [from, to])     |
+| `AppDialog`        | Dialog มาตรฐาน (Modal/Dialog)             | `title`, `subtitle`, `wide` · `v-model` · slot default, `actions` · ปิดแล้ว focus กลับที่เดิม · Enter ในช่องข้อความบรรทัดเดียวของ `<v-form>` = ส่งฟอร์ม (ฟอร์มต้องมี `@submit.prevent` = handler ของปุ่มบันทึก) |
+| `ConfirmDialog`    | Dialog ยืนยัน                             | `title`, `message`, `confirmText`, `icon`, `tone`, `danger` · `v-model` · emit `confirm` · ปิดแล้ว focus กลับที่เดิม (ซ้อนบน Dialog อื่นได้) |
+| `DateField`        | ช่องเลือกวันที่ / ช่วงวันที่ (ปี พ.ศ.)          | `range`, `placeholder`, `clearable`, `id`, `min` · `v-model` (ISO string หรือ [from, to]) · Enter / Space / ↓ เปิดปฏิทิน, Enter / Space เลือกวัน |
 | `SegmentedControl` | ปุ่มเลือกแบบแบ่งช่อง (Segmented/Item)        | `options: [{ value, label }]`, `label` · `v-model`                                          |
 | `CodeViewer`       | แสดงโค้ด XML / JSON พื้นเข้ม (ebXML Header, Payload, CPA, API) | ดู props ในไฟล์ |
 | `TableIconButton`  | ปุ่มไอคอนในตาราง (ดู / แก้ไข / ลบ)          | `icon`, `label` (aria), `tone` (ชื่อสีไอคอน), `disabled` · emit `click`                        |
@@ -64,11 +64,14 @@ Component เฉพาะกลุ่มหน้าจอ ให้สร้า
 
 - `components/auth/` — `PinCells` (ช่อง PIN 6 หลัก), `PinKeypad` (แป้นสุ่ม), `PinRuleList` (checklist เงื่อนไข `rules: [{ label, state }]` ใช้กับนโยบายรหัสผ่านด้วย), `PasswordField` (ช่องรหัสผ่าน + ปุ่มแสดง/ซ่อน · `v-model`, `icon` · props อื่นส่งต่อ v-text-field)
 
+- `components/epayment/` (B-26 ตั้งค่า e-Payment) — `ChangeConfirmDialog` (ยืนยันค่าที่กระทบการเงิน: `title`, `message`, `changes: [{ field, before, after }]`, `warnings`, `confirmText`, `danger` · emit `confirm(reason)` เหตุผล ≥ 10 ตัวอักษร), `SecretField` (ค่าลับ write-only: `id`, `setAt`, `readonly`, `required` · `v-model` = ค่าใหม่ ไม่มีปุ่มดูค่า), `ConnectionTestDialog` (ทดสอบการเชื่อมต่อทีละขั้น: `steps`, `outcome`, `successText`, `failText` · emit `result`), แท็บ `BankTab` / `CatalogTab` / `ReconcileTab` / `RulesTab` และ dialog ของแต่ละแท็บ · `recon-utils.js` ตรวจ / เทียบไฟล์กระทบยอด · สถานะและสิทธิ์รายแท็บอยู่ที่ `stores/epayment.js` (`perms`)
+
 ## ข้อมูลที่ใช้ร่วมกัน
 
 - `src/mocks/requests.js` — คำขอ, สถานะคำขอ (`requestStatuses` → label + tone), ขั้นตอน 9 ขั้น, ค่าบริการ (`serviceFee`), รายละเอียดคำขอทุกรายการ (`requestDetails` — PF6910260003 เขียนครบตาม Figma D10 ส่วนรายการอื่นสร้างจาก `requests` — คำขอที่มี `outcome` ได้ประวัติสถานะ / Stepper / ผลการพิจารณา และ `payment` / `receipt` / `issued` ตามขั้นที่ไปถึง) · สถานะปัจจุบันของคำขออ่านจาก `useReviewStore().statusOf(ref)`
 - `src/mocks/payments.js`, `receipts.js`, `certificates.js` — สร้างจาก `requestDetails` ทั้งหมด (แหล่งความจริงเดียว: สถานะคำขอกำหนดว่ามีรายการชำระ / ใบเสร็จ / ใบรับรองฯ หรือไม่) · KPI ของ B-02 / B-10 / B-11 / B-12 คำนวณจากรายการในหน้า ห้ามใส่ตัวเลขคงที่
 - `src/mocks/users.js` — เจ้าหน้าที่ตัวอย่าง, badge sidebar, ตัวนับผู้เข้าชม
+- `src/utils/focus-return.js` — `useFocusReturn(openRef, { fallback })` คืน focus ให้ element ที่ focus อยู่ก่อนเปิด Dialog / เมนูที่เปิดด้วย v-model (ใช้ใน AppDialog, ConfirmDialog, DateField) — v-dialog ที่เขียนเองใช้ตัวนี้ได้
 - `src/utils/csv.js` — `downloadCsv(filename, headers, rows)` ส่งออก CSV (UTF-8 + BOM) ใช้ทุกหน้าที่มีปุ่มส่งออก
 - `src/stores/session.js` — ผู้ใช้ที่แสดงบน Topbar ตาม Figma (`signInAs('prapaporn')` — ไม่มีผลเมื่อเลือกบัญชีแล้ว) และบัญชีที่ใช้ตรวจสิทธิ์ (`useAccount(username)` / `resetAccount()`) · `session.can(menuKey, action = 'view')` ใช้ซ่อนเมนู/ปุ่มตามสิทธิ์ (backend ตรวจจริง)
 - `src/stores/users.js` — รายชื่อผู้ใช้งานและสิทธิ์ (B-16) แก้สิทธิ์แล้วมีผลกับ Sidebar ของบัญชีนั้นทันที · `statusOf(user)` = `active` / `pendingVerification` / `locked` / `disabled` (ป้ายใน `usersText.status`) · `unlock` / `resendVerification` เรียก `api/users.js` · สถานะระงับอ่านจาก `authAccounts` ใน `mocks/auth.js` ตัวเดียวกับที่ B-01 นับรหัสผิด
@@ -79,4 +82,5 @@ Component เฉพาะกลุ่มหน้าจอ ให้สร้า
 - `src/api/auth.js` — ชั้น API การยืนยันตัวตน (เข้าสู่ระบบขั้นที่ 1, ยืนยันอีเมล + ตั้งรหัสผ่าน/PIN, ลืมรหัสผ่าน) คืน Promise / throw `AuthApiError { status, code, data }` · `VITE_API_MODE=mock` (ค่าเริ่มต้น) ใช้ `mocks/auth.js` · `http` เรียก endpoint ที่เสนอ · นโยบายรหัสผ่านอยู่ที่ `utils/password.js` (สมมติฐานรอ Q-20) · โหมด mock บันทึก Audit Log เข้าสู่ระบบไม่สำเร็จ / ระงับบัญชี / ตั้ง–รีเซ็ตรหัสผ่าน
 - `src/api/users.js` — ชั้น API ผู้ใช้งาน (B-16): `unlock(username)` / `resendVerification(username)` throw `UsersApiError { status, code }`
 - อีเมลแจ้งผู้ยื่นอัตโนมัติ (G-06) — `emailNotice()` / `emailEvent()` ใน `mocks/requests.js` (ข้อความใน `content/notifications.js`) ใช้ทั้ง `decidedDetail()` และ `review.reject()` · แสดงใน `StatusHistoryTable` (event `emailed` + `email`), กล่องผลการพิจารณา B-06 และ `PaymentDetailDialog` (B-11) · ผู้รับ = `operators[].email` (สมมติฐานรอ Q-18)
+- `src/stores/epayment.js` — ตั้งค่า e-Payment และกระทบยอด (B-26): การเชื่อมต่อธนาคาร, เลขแคตตาล็อก, ไฟล์กระทบยอด, การตั้งค่ารับไฟล์, กติกา, ประวัติการแก้ไข · `perms` = กฎระดับแท็บตามกลุ่มงาน (BR-EP-02) · `alerts` = รายการบนกระดิ่ง Topbar · ทุก action บันทึก `audit.record("epayment", …)` · ข้อมูลตั้งต้น `mocks/epayment.js` ข้อความ `content/epayment.js`
 - `src/router/screens.js` — ชื่อ route ของทุกหน้าจอ · `hint` = วิธีสาธิตกรณียกเว้นที่แสดงในหน้า /prototype

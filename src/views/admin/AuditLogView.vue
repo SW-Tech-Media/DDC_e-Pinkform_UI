@@ -153,7 +153,7 @@ const exportCsv = () => {
         <template #item.target="{ item }">
           <div class="py-3 audit-table__target">
             <div>{{ item.target }}</div>
-            <div v-if="item.changes.length" class="pf-type-caption text-text-tertiary">{{ t.changed(item.changes.length) }}</div>
+            <div v-if="item.changes.length" class="pf-type-caption text-text-tertiary">{{ item.action === "update" ? t.changed(item.changes.length) : t.recorded(item.changes.length) }}</div>
           </div>
         </template>
         <template #item.view="{ item }">

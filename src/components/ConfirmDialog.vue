@@ -2,6 +2,7 @@
 // Dialog ยืนยันการทำรายการ (ลบ / รีเซ็ต PIN ฯลฯ) — ใช้ร่วมในหน้า D14, D15
 import IconTile from "@/components/IconTile.vue";
 import { common } from "@/content/common.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
 
 defineProps({
   title: { type: String, required: true },
@@ -13,6 +14,8 @@ defineProps({
 });
 const open = defineModel({ type: Boolean, default: false });
 const emit = defineEmits(["confirm"]);
+// ปิดแล้ว focus กลับ element ที่ focus อยู่ก่อนเปิด — รวมกรณีซ้อนบน Dialog อื่น (กลับ Dialog ชั้นล่าง)
+useFocusReturn(open);
 
 const confirm = () => {
   emit("confirm");
