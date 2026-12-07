@@ -507,30 +507,60 @@ e-Licensing, e-Customs, e-Payment (≥ 2 ธนาคาร), Gateway (≥ 2 ร
 
 ## หน้าจอใน Figma เทียบกับรายการหน้าจอ
 
-| Figma                                          | รหัสหน้าจอ  | หมายเหตุ                              |
-| ---------------------------------------------- | ---------- | ------------------------------------- |
-| D01 · Portal / Home                            | P-01       |                                       |
-| S01 · Portal / Home (Mobile)                   | P-01M      | ทดสอบ 360 / 430                        |
-| D02 · Portal / Dashboard – Monthly             | P-02       |                                       |
-| D03 · Portal / Outbreak Check – Result Found   | P-03       | มี S02 มุมมองมือถือด้วย                  |
-| D04 · Admin / Login – Credentials              | B-01       |                                       |
-| D05 · Admin / Login – PIN                      | B-01.2     | Error: PIN ผิดครบ 5 ครั้ง ล็อก 15 นาที + แจ้งอีเมล |
-| D06 · Admin / Set PIN – Confirm (Validation)   | B-01.3     |                                       |
-| D07 · Admin / Home – Overview                  | B-02       |                                       |
-| D08 · Admin / Operators – List                 | B-03       |                                       |
-| D09 · Admin / Requests – Pending List          | B-05       |                                       |
-| D18 · Admin / Requests – No Results            | B-05       | สถานะ Empty                            |
-| D10 · Admin / Request Review – Checklist Incomplete | B-06  | ไม่อนุมัติ → ส่งข้อความตอบกลับ (เช่น R05) ผ่าน NSW |
-| D11 · Admin / Request Review – Preview & Confirm (Modal) | B-07 | ยกเลิก/ปิด Modal กลับหน้าพิจารณา ข้อมูลไม่หาย |
-| D12 · Admin / Request Tracking – Detail        | B-09       |                                       |
-| D13 · Admin / Payments – List                  | B-11       |                                       |
-| D14 · Admin / Outbreak Areas – Manage          | B-14       |                                       |
-| D15 · Admin / Users & Roles – Permissions      | B-16       |                                       |
-| D16 · Admin / ebXML Monitor – Retry Detail     | B-17       |                                       |
-| D17 · Admin / PKI Certificates – Expiring      | B-18       |                                       |
+| Figma                                                      | รหัสหน้าจอ | หมายเหตุ |
+| ---------------------------------------------------------- | ---------- | --- |
+| D01 · Portal / Home – Default                              | P-01       |  |
+| S01 · Portal / Home (Mobile)                               | P-01M      | ทดสอบ 360 / 430 |
+| D02 · Portal / Dashboard – Monthly                         | P-02       |  |
+| D03 · Portal / Outbreak Check – Result Found               | P-03       | มี S02 มุมมองมือถือด้วย |
+| D33 · Portal / News – List                                 | P-04       |  |
+| D34 · Portal / News – Detail                               | P-04       |  |
+| D35 · Portal / Laws & Manuals – Download                   | P-05       |  |
+| D36 · Portal / Survey – Form                               | P-06       |  |
+| D37 · Portal / Cookie & Privacy Policy                     | P-07       |  |
+| D04 · Staff / Login – Credentials                          | B-01       |  |
+| D05 · Staff / Login – PIN                                  | B-01.2     | Error: PIN ผิดครบ 5 ครั้ง ล็อก 15 นาที + แจ้งอีเมล |
+| D06 · Staff / Set PIN – Confirm (Validation)               | B-01.3     |  |
+| D39 · Staff / Forgot PIN – Request Link                    | B-01.4     |  |
+| D40 · Staff / Forgot Password – Request Link               | B-01.5     | เสนอเพิ่ม |
+| D38 · Staff / Login – ThaID QR                             | B-01.6     | เสนอเพิ่ม (ไม่มีใน TOR) |
+| D07 · Service / Home – Overview                            | B-02       | หน้าหลักฝ่ายบริการ |
+| D07f · Finance / Home – Overview                           | B-02       | หน้าหลักการเงิน |
+| D07s · Signer / Home – Overview                            | B-02       | หน้าหลักผู้มีอำนาจลงนาม |
+| D07a · Admin / Home – Overview                             | B-02       | หน้าหลักผู้ดูแลระบบ |
+| D08 · Service / Operators – List                           | B-03       |  |
+| D20 · Service / THNSW Approval – Pending                   | B-04       |  |
+| D09 · Service / Requests – Pending List                    | B-05       |  |
+| D18 · Service / Requests – No Results                      | B-05       | สถานะ Empty |
+| D10 · Service / Request Review – Checklist Incomplete      | B-06       | ไม่อนุมัติ → ส่งข้อความตอบกลับ (เช่น R05) ผ่าน NSW |
+| D11 · Service / Request Review – Preview & Confirm (Modal) | B-07       | ยกเลิก/ปิด Modal กลับหน้าพิจารณา ข้อมูลไม่หาย |
+| D11r · Service / Request Review – Reject Confirm (Modal)   | B-07       | ยืนยันไม่อนุมัติ |
+| D10w · Service / Request Review – Awaiting Payment         | B-06       | อนุมัติแล้ว รอการชำระเงิน |
+| D10u · Service / Request Review – Undo Approval (Modal)    | B-08       | ยกเลิกการอนุมัติภายใน 15 นาที |
+| D12 · Service / Tracking – Completed                       | B-09       |  |
+| D21 · Service / Certificates – Issued List                 | B-10       |  |
+| D13 · Finance / Payments – All Days                        | B-11       |  |
+| D22 · Finance / Receipts – List                            | B-12       |  |
+| D31 · Service / Reports – Payment Summary                  | B-13       |  |
+| D14 · Service / Outbreak Areas – Manage                    | B-14       |  |
+| D25 · Service / Master Data – Organization                 | B-15       |  |
+| D15 · Admin / Users & Roles – Permission Matrix            | B-16       |  |
+| D16 · Admin / ebXML Monitor – Retry                        | B-17       |  |
+| D17 · Admin / PKI Certificates – Production                | B-18       |  |
+| D24 · Admin / Audit Log – List                             | B-19       |  |
+| D32 · Admin / Visitors – Website Statistics                | B-20       |  |
+| D23 · Service / Website Content – News                     | B-21       | เสนอเพิ่ม |
+| D26 · Service / Surveys – Results                          | B-22       | เสนอเพิ่ม |
+| D27 · Admin / CPA – List                                   | B-23       | เสนอเพิ่ม |
+| D28 · Admin / API Monitor – Call Log                       | B-24       | เสนอเพิ่ม |
+| D29 · Admin / Back Office Sync – Log                       | B-25       | เสนอเพิ่ม |
+| D30 · Finance / e-Payment – Reconciliation Files           | B-26       | เสนอเพิ่ม |
+| D19 · Finance / Forbidden – No Permission                  | B-00       | เสนอเพิ่ม |
+
+หน้าจอ Desktop ทั้งหมดอยู่ใน Page `05 · Web Desktop Screens` (Light = Main Component, Dark = Instance) เรียงตามเมนู · ลำดับการกดดูใน `05b · Web Desktop Screen Flow` และคำขอเดียวผ่านทุกบทบาทใน `05c · Web Desktop Cross-role Flow`
 
 รายละเอียด UI ของแต่ละหน้าจอ (ฟิลด์ คอลัมน์ ปุ่ม สถานะ) ดู [screens.md](screens.md)
 
-**ยังไม่มีใน Figma**: P-04 – P-07, B-01.4, B-04, B-08, B-10, B-12, B-13, B-15, B-19, B-20 และหน้าจอที่เสนอเพิ่ม B-21 – B-25
+**ยังไม่มีใน Figma**: ไม่มี — ทุกรหัสหน้าจอใน Prototype มีหน้าจอ Desktop ใน Figma แล้ว (มุมมองมือถือมีเฉพาะ S01, S02)
 
 **Component หลักใน Figma (02 · Components)**: Web/Sidebar, Web/Topbar, Web/Header, Web/Footer, Card/KPI, Card/News, Table/Cell, Pagination, Form/Field, Input (Text, Textarea, Checkbox, Radio, Switch, PIN Cell, Keypad Key), Modal/Dialog, Stepper, Tab, Segmented, Chart/Bar Group, State/Empty & Error, Pattern/Cookie Banner, Pattern/Outbreak Result, Button (Primary, Accent, Secondary, Success, Danger, Warning, Info, Light, Dark, Ghost, Link)

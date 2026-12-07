@@ -1,5 +1,5 @@
 // สร้างอัตโนมัติจาก docs/Traceability_TOR_Flow_Prototype.md ด้วย scripts/build-tor-trace.mjs — อย่าแก้ไฟล์นี้โดยตรง
-export const torTraceSource = {"file":"docs/Traceability_TOR_Flow_Prototype.md","version":"0.3.13","date":"07/12/2569"};
+export const torTraceSource = {"file":"docs/Traceability_TOR_Flow_Prototype.md","version":"0.3.14","date":"07/12/2569"};
 
 export const torTrace = [
   {
