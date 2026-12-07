@@ -20,6 +20,7 @@ import { auditText as t } from "@/content/audit-log.js";
 import { auditRetention } from "@/mocks/audit-log.js";
 import { staff } from "@/mocks/users.js";
 import { formatDate, formatDateTime, formatDateTimeSec, formatTime } from "@/utils/format.js";
+import { todayIso } from "@/utils/clock.js";
 import { useSessionStore } from "@/stores/session.js";
 import { useAuditStore } from "@/stores/audit.js";
 
@@ -73,7 +74,7 @@ const exportCsv = () => {
     const base = [l.id, formatDateTimeSec(l.at), u.name, u.username, l.ip, l.host, l.device, t.menus[l.menu], t.actions[l.action].label, l.target];
     return l.changes.length ? l.changes.map((c) => [...base, c.field, c.before ?? "", c.after ?? ""]) : [[...base, "", "", ""]];
   });
-  const stamp = new Date().toISOString().slice(0, 10);
+  const stamp = todayIso();
   downloadCsv(t.csvFile(stamp), t.csv.headers, lines);
   Object.assign(snack, { show: true, text: t.exported(rows.value.length) });
 };

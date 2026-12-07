@@ -1,4 +1,5 @@
 // ข้อมูลจำลองของหน้า Portal (Figma D01 · D02 · D03) — ตัวเลขตามดีไซน์
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
 // ---------- D01 · หน้าแรก ----------
 export const homeStats = [
@@ -37,7 +38,7 @@ export const news = [
 ];
 
 // ---------- D02 · Dashboard ----------
-export const dashboardUpdatedAt = "2026-10-26T11:00:00";
+export const dashboardUpdatedAt = mockAt("11:00:00", { zone: false });
 export const dashboardYears = [2569, 2568, 2567];
 export const monthLabels = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const quarterLabels = ["ไตรมาส 1", "ไตรมาส 2", "ไตรมาส 3", "ไตรมาส 4"];
@@ -112,7 +113,7 @@ export const outbreakFiveYears = [
 
 // ---------- D03 · พื้นที่โรคระบาด ----------
 // วันที่อ้างอิงของข้อมูล (ตาม Figma) — ใช้คำนวณจำนวนวันที่เหลือจนปลอดโรค
-export const outbreakAsOf = "2026-10-26";
+export const outbreakAsOf = MOCK_TODAY;
 // ระยะเวลาปลอดโรคนับจากวันที่เกิดโรค
 export const outbreakFreeDays = 21;
 

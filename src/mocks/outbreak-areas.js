@@ -1,8 +1,9 @@
 // ข้อมูลจำลองหน้า D14 · ข้อมูลพื้นที่โรคระบาด (ตาม Figma node 20:3753)
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
 // วันที่อ้างอิงของ Prototype (ใช้คำนวณ "อีก N วัน")
-export const outbreakToday = "2026-10-26";
-export const outbreakNow = "2026-10-26T11:20:00";
+export const outbreakToday = MOCK_TODAY;
+export const outbreakNow = mockAt("11:20:00", { zone: false });
 
 // จำนวนวันนับจากวันที่เกิดโรคระบาดจนถึงวันที่ปลอดโรค
 export const diseaseFreeDays = 21;

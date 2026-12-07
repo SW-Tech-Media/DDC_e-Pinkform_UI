@@ -18,8 +18,8 @@ import ThnswApproveDialog from "@/components/thnsw/ThnswApproveDialog.vue";
 import ThnswRejectDialog from "@/components/thnsw/ThnswRejectDialog.vue";
 import { thnswText as t } from "@/content/thnsw.js";
 import { operatorTypes } from "@/mocks/operators.js";
-import { thnswDecided, thnswNow, thnswRequests, thnswToday } from "@/mocks/thnsw.js";
-import { formatNumber } from "@/utils/format.js";
+import { thnswDecided, thnswRequests, thnswToday } from "@/mocks/thnsw.js";
+import { formatNumber, nowThaiIso } from "@/utils/format.js";
 import { useSessionStore } from "@/stores/session.js";
 
 const route = useRoute();
@@ -110,7 +110,7 @@ const askReject = (o) => {
   rejectOpen.value = true;
 };
 const decide = (decision, extra) => {
-  Object.assign(current.value, { decision, decidedAt: thnswNow, decidedBy: session.user.name, ...extra });
+  Object.assign(current.value, { decision, decidedAt: nowThaiIso(), decidedBy: session.user.name, ...extra });
 };
 const approve = (rights) => {
   decide("approved", rights);

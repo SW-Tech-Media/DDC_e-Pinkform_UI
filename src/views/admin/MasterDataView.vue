@@ -2,6 +2,7 @@
 // B-15 · ข้อมูลหลักอื่น ๆ (Figma ยังไม่มี — ออกแบบตามสไตล์ D14/D15) — TOR 4.4.8 (1)–(5), (7)–(14)
 // (6) พื้นที่โรคระบาด เป็นลิงก์ไปหน้า B-14 · รองรับ query ?set=<key>
 import { computed, reactive, ref, watch } from "vue";
+import { nowThaiIso } from "@/utils/clock.js";
 import { useRoute } from "vue-router";
 import { useDisplay } from "vuetify";
 import AdminLayout from "@/layouts/AdminLayout.vue";
@@ -69,7 +70,7 @@ const notify = (text) => Object.assign(snack, { show: true, text });
 
 // ---------- หน่วยงาน DDC ----------
 const saveOrg = (draft) => {
-  org.value = { ...draft, savedAt: new Date().toISOString(), savedBy: session.user.name };
+  org.value = { ...draft, savedAt: nowThaiIso(), savedBy: session.user.name };
   notify(t.toast.orgSaved);
 };
 

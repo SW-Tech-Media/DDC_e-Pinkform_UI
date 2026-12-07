@@ -2,8 +2,10 @@
 // ตัวเลขรายวันสร้างแบบกำหนดได้ (deterministic) จากวันที่ — ช่วงวันที่เดียวกันได้ผลเท่าเดิมทุกครั้ง
 import { operators, operatorTypes } from "./operators.js";
 import { banks } from "./payments.js";
+import { reconFiles } from "./epayment.js";
+import { MOCK_TODAY } from "@/utils/clock.js";
 
-export const reportToday = "2026-10-26";
+export const reportToday = MOCK_TODAY;
 export const defaultReportRange = ["2026-10-01", "2026-10-26"];
 export const serviceFee = 300;
 
@@ -54,9 +56,10 @@ function day(dateIso) {
   return { date: dateIso, requests, paid, failed, certificates: paid, receipts: paid, cancelled, amount: paid * serviceFee };
 }
 
-// ตัวอย่างยอดไม่ตรง (ผลต่าง = ยอดธนาคาร − ยอดระบบ) — ตรงกับรอบที่ยังไม่ยืนยันกระทบยอดใน B-26 แท็บไฟล์กระทบยอด (mocks/epayment.js)
-//   รอบ 25 ต.ค.: ธนาคาร 006 ธนาคารแจ้งยอด 600.00 ของคำสั่งชำระ 300.00 · ธนาคาร 002 ธนาคารแจ้งรับเงินรายการที่ระบบได้ผล "ไม่สำเร็จ"
-const reconDiffs = { "2026-10-25": { "006": serviceFee, "002": serviceFee } };
+// รอบที่มีข้อมูลกระทบยอดใน B-26 (mocks/epayment.js รอบ 20 – 26 ต.ค.) ใช้จำนวนรายการ / ยอดระบบ / ยอดไฟล์ธนาคารจากแหล่งเดียวกัน
+// วันอื่นใช้ยอดรายวันจำลอง (ตรงกันทั้งหมด) · ชั่วคราวจนกว่าจะมี API: backend สรุปรายงานจากผลกระทบยอดจริง
+const reconByBankDay = new Map(reconFiles.map((f) => [`${f.bankCode}|${f.date}`, f]));
+const RECON_HAS_FILE = ["matched", "mismatched", "confirmed"];
 
 // ---------- รายงานแต่ละประเภท (คืนค่า rows ตาม key ใน content/reports.js) ----------
 const builders = {
@@ -106,19 +109,49 @@ const builders = {
     return total ? rows : [];
   },
   // รายงานการชำระเงินประจำวันและกระทบยอด — แยกตามธนาคาร
+  //   ยอดธนาคาร / ผลต่าง คิดเฉพาะวันที่มีไฟล์ธนาคารที่เทียบได้ (วันที่รอไฟล์ / ไม่ได้รับ / ผิดรูปแบบ ไม่นับว่าธนาคารโอนขาด)
+  //   ทั้งช่วงยังไม่มีวันที่เทียบได้ → ยอดธนาคาร / ผลต่าง = null (แสดง "–")
+  //   unmatched (รอเทียบ) = ยอดระบบของวันที่ยังไม่มีไฟล์ที่เทียบได้ (null เมื่อไม่มี) → ทุกแถว: ยอดระบบ = ยอดธนาคาร − ผลต่าง + รอเทียบ
+  //   result: mismatch = มีรอบที่พบรายการไม่ตรงและยังไม่ยืนยัน · pending = ยังมีรอบที่ไม่มีไฟล์ที่เทียบได้
+  //           resolved = เทียบครบแต่ยอดรวมต่างกัน (ยืนยันแล้ว รายการไม่ตรงแก้ไขแล้ว) · matched = ตรงกัน
   daily(range) {
     const days = workDays(range);
     if (!days.length) return [];
     const codes = Object.keys(banks);
     return codes.map((code, i) => {
-      const count = days.reduce((a, d) => {
+      let count = 0;
+      let system = 0;
+      let comparedSystem = 0;
+      let bankAmount = 0;
+      let compared = 0;
+      let pending = false;
+      let mismatched = false;
+      days.forEach((d) => {
+        const file = reconByBankDay.get(`${code}|${d}`);
+        if (file) {
+          count += file.systemCount;
+          system += file.systemAmount;
+          if (RECON_HAS_FILE.includes(file.status)) {
+            compared += 1;
+            comparedSystem += file.systemAmount;
+            bankAmount += file.fileAmount;
+          } else pending = true;
+          if (file.status === "mismatched") mismatched = true;
+          return;
+        }
         const paid = day(d).paid;
         const share = Math.floor(paid / codes.length);
-        return a + (i === 0 ? paid - share * (codes.length - 1) : share);
-      }, 0);
-      const system = count * serviceFee;
-      const diff = Object.entries(reconDiffs).reduce((a, [date, byBank]) => a + (days.includes(date) ? byBank[code] ?? 0 : 0), 0);
-      return { id: code, bank: `${code} · ${banks[code]}`, count, system, bankAmount: system + diff, diff, result: diff ? "mismatch" : "matched" };
+        const n = i === 0 ? paid - share * (codes.length - 1) : share;
+        count += n;
+        system += n * serviceFee;
+        comparedSystem += n * serviceFee;
+        bankAmount += n * serviceFee;
+        compared += 1;
+      });
+      const diff = compared ? bankAmount - comparedSystem : null;
+      const result = mismatched ? "mismatch" : pending ? "pending" : Math.abs(diff) >= 0.005 ? "resolved" : "matched";
+      const unmatched = system - comparedSystem;
+      return { id: code, bank: `${code} · ${banks[code]}`, count, system, bankAmount: compared ? bankAmount : null, diff, unmatched: unmatched ? unmatched : null, result };
     });
   },
 };

@@ -17,8 +17,8 @@ import SecondaryButton from "@/components/SecondaryButton.vue";
 import TableIconButton from "@/components/TableIconButton.vue";
 import DataCheckDialog from "@/components/backoffice-sync/DataCheckDialog.vue";
 import { backofficeSyncText as t } from "@/content/backoffice-sync.js";
-import { syncDocTypes, syncItems, syncNow, syncStatuses, syncToday, webService } from "@/mocks/backoffice-sync.js";
-import { formatDate, formatDateTimeSec, formatNumber, formatTime } from "@/utils/format.js";
+import { syncDocTypes, syncItems, syncStatuses, syncToday, webService } from "@/mocks/backoffice-sync.js";
+import { formatDate, formatDateTimeSec, formatNumber, formatTime, nowThaiIso } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 
@@ -55,7 +55,7 @@ const serviceItems = computed(() => [
   { key: "queue", label: t.service.queue, value: t.service.queueValue(count("pending")) },
 ]);
 const testService = () => {
-  service.lastHeartbeat = syncNow;
+  service.lastHeartbeat = nowThaiIso();
   service.latencyMs = 132;
   notify(t.service.tested(service.latencyMs));
 };
@@ -90,7 +90,7 @@ const rowClass = (s) => (s.status === "error" ? "pf-row-highlight" : "");
 const resendItem = (s) => {
   s.attempts += 1;
   s.status = "success";
-  s.at = syncNow;
+  s.at = nowThaiIso();
   s.message = t.resentMessage(s.attempts);
 };
 const resend = (s) => {

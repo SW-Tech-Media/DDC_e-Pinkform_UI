@@ -1,9 +1,10 @@
 // ข้อมูลจำลองหน้า B-20 · รายงานผู้เข้าชมเว็บไซต์ (TOR 4.1.13)
 // ยอดรวมและวันนี้ใช้ตัวนับเดียวกับ Footer (mocks/users.js → visitors)
 import { visitors } from "./users.js";
+import { MOCK_NOW } from "@/utils/clock.js";
 
 export const visitorTotals = visitors; // { total, today }
-export const visitorsNow = "2026-10-26T14:20:00+07:00";
+export const visitorsNow = MOCK_NOW;
 
 // รายวัน ต.ค. 2569 (1 – 26 ต.ค. — วันที่ 26 = วันนี้ ข้อมูลถึงเวลาปัจจุบัน)
 export const dailyVisits = {

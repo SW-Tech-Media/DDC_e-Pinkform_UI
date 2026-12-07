@@ -17,6 +17,8 @@ import { useSessionStore } from "@/stores/session.js";
 import { useAuditStore } from "@/stores/audit.js";
 
 const deep = (o) => JSON.parse(JSON.stringify(o));
+// ประวัติ / Audit Log บันทึกเฉพาะ field ที่ค่าก่อน – หลังต่างกันจริง
+const onlyChanged = (changes) => changes.filter((c) => c.before !== c.after);
 
 // การกระทำในประวัติการแก้ไข → key การกระทำของ Audit Log (auditText.actions)
 const AUDIT_ACTION = {
@@ -103,7 +105,7 @@ export const useEpaymentStore = defineStore("epayment", {
   },
   actions: {
     // บันทึกประวัติการแก้ไขของแท็บ + Audit Log (menu "epayment") — เหตุผลเก็บเป็นฟิลด์หนึ่งของ Audit Log
-    // เวลา = เวลาของรายการ Audit Log ที่เพิ่งบันทึก (stores/audit.js ใช้เวลาจริงของเครื่อง) — การกระทำเดียวกันแสดงเวลาเดียวกันทั้งสองที่แน่นอน
+    // เวลา = เวลาของรายการ Audit Log ที่เพิ่งบันทึก (stores/audit.js ใช้นาฬิกาของ Prototype — utils/clock.js) — การกระทำเดียวกันแสดงเวลาเดียวกันทั้งสองที่แน่นอน
     // คืนเวลาที่บันทึก — action ใช้ค่าเดียวกันประทับลงข้อมูล (วันที่ทดสอบ / รับไฟล์ / ยืนยัน)
     log(tab, action, target, changes = [], reason = "") {
       const audit = useAuditStore();
@@ -162,7 +164,12 @@ export const useEpaymentStore = defineStore("epayment", {
         this.files.sort((a, b) => b.date.localeCompare(a.date));
         file = this.fileById(file.id);
       }
-      const before = file.status ? t.reconcile.fileStatuses[file.status].label : null;
+      // ค่าก่อนแทนที่ไฟล์ (รอบที่มีไฟล์อยู่แล้ว) — ใช้เทียบในประวัติ
+      const before = {
+        source: file.source ? t.reconcile.sources[file.source] : null,
+        checksum: file.checksum || null,
+        status: file.status ? t.reconcile.fileStatuses[file.status].label : null,
+      };
       const f = t.reconcile.upload.fields;
       Object.assign(file, {
         fileName,
@@ -187,16 +194,16 @@ export const useEpaymentStore = defineStore("epayment", {
         "reconcile",
         "upload",
         t.reconcile.historyTarget.upload(fileName, bankName(bankCode)),
-        [
-          { field: f.source, before: null, after: t.reconcile.sources.manual },
-          { field: f.checksum, before: null, after: checksum },
-          { field: f.status, before, after: t.reconcile.fileStatuses[status].label },
-        ],
+        onlyChanged([
+          { field: f.source, before: before.source, after: t.reconcile.sources.manual },
+          { field: f.checksum, before: before.checksum, after: checksum },
+          { field: f.status, before: before.status, after: t.reconcile.fileStatuses[status].label },
+        ]),
         reason
       );
       return file;
     },
-    // คืน false เมื่อรอบนั้นยืนยันกระทบยอดแล้ว (อ่านอย่างเดียว — BR-EP-04) หรือไม่พบรายการ
+    // คืน false เมื่อรอบนั้นยืนยันกระทบยอดแล้ว (อ่านอย่างเดียว — BR-EP-04), ไม่พบรายการ หรือไม่มีค่าใดเปลี่ยน (ไม่บันทึกประวัติ)
     handleItem(fileId, itemId, data) {
       const file = this.fileById(fileId);
       const item = file?.items.find((i) => i.id === itemId);
@@ -206,11 +213,16 @@ export const useEpaymentStore = defineStore("epayment", {
       const label = (key) => (key ? t.reconcile.resolutions[key] : null);
       // วิธีแก้ไขเก็บเฉพาะเมื่อสถานะเป็น "แก้ไขแล้ว" — ใช้ค่าที่เก็บจริงทั้งในประวัติและข้อมูล
       const resolution = data.handling === "resolved" ? data.resolution ?? null : null;
-      const changes = [{ field: f.handling, before: item.handling ? h[item.handling].label : null, after: h[data.handling].label }];
+      const note = (data.note ?? "").trim();
+      // บันทึกเฉพาะ field ที่ค่าเปลี่ยนจริง (เช่น รอตรวจสอบ → รอตรวจสอบ ไม่ลงประวัติ) · หมายเหตุบันทึกเป็นค่าเดิม → ใหม่
+      const changes = [];
+      if (data.handling !== item.handling) changes.push({ field: f.handling, before: item.handling ? h[item.handling].label : null, after: h[data.handling].label });
       if (resolution !== (item.resolution ?? null)) changes.push({ field: f.resolution, before: label(item.resolution), after: label(resolution) });
+      if (note !== (item.note ?? "")) changes.push({ field: f.note, before: item.note || null, after: note || null });
       if (data.evidenceName) changes.push({ field: f.evidence, before: null, after: data.evidenceName });
-      const handledAt = this.log("reconcile", "handle", t.reconcile.historyTarget.item(item.payId ?? item.ref1, formatDate(file.date), bankName(file.bankCode)), changes, data.note);
-      Object.assign(item, { handling: data.handling, resolution, note: data.note, handledBy: useSessionStore().user.name, handledAt });
+      if (!changes.length) return false;
+      const handledAt = this.log("reconcile", "handle", t.reconcile.historyTarget.item(item.payId ?? item.ref1, formatDate(file.date), bankName(file.bankCode)), changes);
+      Object.assign(item, { handling: data.handling, resolution, note, handledBy: useSessionStore().user.name, handledAt });
       return true;
     },
     // ยืนยันได้เมื่อทุกรายการ "ตรง" หรือ "แก้ไขแล้ว" (BR-EP-04) — คืน false ถ้ายังไม่ครบ

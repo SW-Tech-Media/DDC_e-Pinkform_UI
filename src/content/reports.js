@@ -43,6 +43,7 @@ export const reportsText = {
   },
 
   preview: {
+    noValue: "–",
     range: (from, to) => `ช่วงวันที่ ${from} – ${to}`,
     generatedAt: (at) => `ข้อมูล ณ ${at}`,
     rows: (n) => `${n} แถว`,
@@ -137,9 +138,12 @@ export const reportsText = {
         { title: "ยอดระบบ (บาท)", key: "system", format: "money", align: "end" },
         { title: "ยอดธนาคาร (บาท)", key: "bankAmount", format: "money", align: "end" },
         { title: "ผลต่าง (บาท)", key: "diff", format: "money", align: "end" },
+        { title: "รอเทียบ (บาท)", key: "unmatched", format: "money", align: "end" },
         { title: "ผลกระทบยอด", key: "result", format: "status" },
       ],
-      totals: ["count", "system", "bankAmount", "diff"],
+      totals: ["count", "system", "bankAmount", "diff", "unmatched"],
+      // คำอธิบายใต้ตาราง — ยอดระบบ = ยอดธนาคาร − ผลต่าง + รอเทียบ
+      note: "ยอดธนาคารและผลต่างคิดเฉพาะวันที่ได้รับไฟล์ธนาคารที่เทียบได้ · \"รอเทียบ\" = ยอดระบบของวันที่ยังไม่มีไฟล์ (รอไฟล์ / ไม่ได้รับ / ผิดรูปแบบ) จึงได้ ยอดระบบ = ยอดธนาคาร − ผลต่าง + รอเทียบ · ผลต่างรวมของหลายวันอาจหักล้างกัน (เช่น วันหนึ่ง +300 อีกวัน −300 รวมเป็น 0) ดูรายวันที่ตั้งค่า e-Payment แท็บไฟล์กระทบยอด",
       chart: { labelKey: "bank", series: [{ key: "system", name: "ยอดระบบ (บาท)" }, { key: "bankAmount", name: "ยอดธนาคาร (บาท)" }] },
     },
   },
@@ -148,5 +152,7 @@ export const reportsText = {
   statuses: {
     matched: { label: "ตรงกัน", tone: "success" },
     mismatch: { label: "ยอดไม่ตรง", tone: "danger" },
+    resolved: { label: "ยืนยันแล้ว มีผลต่าง", tone: "info" },
+    pending: { label: "รอไฟล์ธนาคาร", tone: "warning" },
   },
 };

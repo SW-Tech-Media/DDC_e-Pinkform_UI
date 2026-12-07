@@ -27,13 +27,17 @@ const form = ref({ handling: "review", resolution: null, note: "", evidence: nul
 const formRef = ref(null);
 watch(open, (v) => {
   if (!v || !props.item) return;
-  form.value = { handling: props.item.handling ?? "review", resolution: props.item.resolution, note: props.item.note ?? "", evidence: null };
+  form.value = { handling: props.item.handling ?? "review", resolution: props.item.handling === "resolved" ? props.item.resolution ?? null : null, note: props.item.note ?? "", evidence: null };
   formRef.value?.resetValidation();
 });
 
 const handlingItems = handlingKeys.map((value) => ({ value, title: r.handling[value].label }));
 const resolutionItems = resolutionKeys.map((value) => ({ value, title: r.resolutions[value] }));
 const resolved = computed(() => form.value.handling === "resolved");
+// วิธีแก้ไขเก็บเฉพาะเมื่อ "แก้ไขแล้ว" — เปลี่ยนเป็นสถานะอื่นแล้วล้างค่าในช่องให้ตรงกับที่จะบันทึก (ไม่แสดงค่าเก่าในช่องที่ปิดไว้)
+watch(resolved, (v) => {
+  if (!v) form.value.resolution = null;
+});
 const money = (v) => (v === null || v === undefined ? epaymentText.empty : formatMoney(v));
 const summary = computed(() => {
   const i = props.item;
@@ -52,10 +56,25 @@ const rules = {
   note: [(v) => (v ?? "").trim().length >= MIN_NOTE || t.errors.note],
 };
 
+// ไม่มีค่าใดเปลี่ยนจากที่บันทึกไว้ → ไม่บันทึก (ไม่ลงประวัติ / Audit Log) แจ้งในหน้าต่าง
+const unchanged = ref(false);
+watch(form, () => (unchanged.value = false), { deep: true });
+const evidenceFile = () => (Array.isArray(form.value.evidence) ? form.value.evidence[0] : form.value.evidence);
+const isUnchanged = () => {
+  const i = props.item;
+  const resolution = resolved.value ? form.value.resolution ?? null : null;
+  const before = i.handling === "resolved" ? i.resolution ?? null : null;
+  return form.value.handling === (i.handling ?? "review") && resolution === before && form.value.note.trim() === (i.note ?? "") && !evidenceFile();
+};
+
 const submit = async () => {
   const { valid } = await formRef.value.validate();
   if (!valid) return;
-  const file = Array.isArray(form.value.evidence) ? form.value.evidence[0] : form.value.evidence;
+  if (isUnchanged()) {
+    unchanged.value = true;
+    return;
+  }
+  const file = evidenceFile();
   emit("save", { handling: form.value.handling, resolution: resolved.value ? form.value.resolution : null, note: form.value.note.trim(), evidenceName: file?.name ?? "" });
   open.value = false;
 };
@@ -108,6 +127,7 @@ const submit = async () => {
           <v-file-input id="ep-i-evidence" v-model="form.evidence" :hint="t.evidenceHint" persistent-hint prepend-icon="" prepend-inner-icon="fas fa-paperclip" hide-details="auto" />
         </v-col>
       </v-row>
+      <AlertBox v-if="unchanged" tone="warning" class="mt-4">{{ epaymentText.noChanges }}</AlertBox>
       <AlertBox tone="info" class="mt-4">{{ t.policy }}</AlertBox>
     </v-form>
     <template #actions>

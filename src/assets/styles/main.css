@@ -43,3 +43,9 @@ body,
 .min-w-0 {
   min-width: 0;
 }
+
+/* Snackbar: Vuetify กำหนดกว้างขั้นต่ำ 344px — จอแคบกว่านั้น (เช่น 320px) ล้นจอ · ให้หดไม่เกินความกว้างจอหักขอบ (margin ของ v-snackbar) */
+/* ใช้ selector 2 ชั้นให้ชนะ CSS ของ Vuetify ที่โหลดทีหลัง */
+.v-snackbar .v-snackbar__wrapper {
+  min-width: min(var(--pf-size-snackbar-min), calc(100vw - 2 * var(--pf-space-8)));
+}

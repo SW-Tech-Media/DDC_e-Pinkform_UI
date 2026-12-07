@@ -143,6 +143,7 @@ export const size = {
   topbar: 72,
   "desktop-search": 360,
   "auth-panel": 640,
+  "snackbar-min": 344, // ความกว้างขั้นต่ำของ snackbar (ค่าเดิมของ Vuetify) — จอแคบหดตามจอ (main.css)
 };
 
 // ---------- Motion ----------

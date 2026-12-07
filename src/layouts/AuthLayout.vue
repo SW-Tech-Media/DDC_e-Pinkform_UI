@@ -26,7 +26,8 @@ import { authText } from "@/content/auth.js";
         </div>
         <p class="pf-type-caption text-text-on-inverse-muted">{{ authText.panel.copyright }}</p>
       </aside>
-      <div class="flex-grow-1 d-flex align-center justify-center pa-6">
+      <!-- min-w-0: ไม่ให้เนื้อหาที่กว้างตามธรรมชาติ (เช่น แถบขั้นตอน) ดันคอลัมน์ฟอร์มให้กว้างเกินจอแคบ -->
+      <div class="flex-grow-1 min-w-0 d-flex align-center justify-center pa-6">
         <div class="auth__form w-100">
           <div class="d-md-none mb-8"><AppBrand /></div>
           <slot />

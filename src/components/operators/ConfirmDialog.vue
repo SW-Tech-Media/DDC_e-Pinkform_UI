@@ -3,6 +3,8 @@
 import IconTile from "@/components/IconTile.vue";
 import { common } from "@/content/common.js";
 import { size } from "@/design/tokens.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
+import { submitOnEnter } from "@/utils/submit-on-enter.js";
 
 defineProps({
   title: { type: String, required: true },
@@ -14,11 +16,13 @@ defineProps({
 });
 const emit = defineEmits(["confirm"]);
 const model = defineModel({ type: Boolean, default: false });
+// ปิดแล้ว focus กลับปุ่มที่เปิด · slot ที่มีฟอร์ม (ช่องเหตุผล) Enter ในช่องข้อความบรรทัดเดียว = ส่งฟอร์ม
+useFocusReturn(model);
 </script>
 
 <template>
   <v-dialog v-model="model" :max-width="size['dialog-md']">
-    <v-card class="pa-6 pf-elevation-modal">
+    <v-card class="pa-6 pf-elevation-modal" @keydown="submitOnEnter">
       <div class="d-flex align-start ga-4">
         <IconTile :icon="icon" :tone="tone === 'error' ? 'red' : 'teal'" />
         <div class="min-w-0 flex-grow-1">

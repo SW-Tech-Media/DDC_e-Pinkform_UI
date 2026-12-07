@@ -5,8 +5,9 @@ import { operators } from "./operators.js";
 import { payments } from "./payments.js";
 import { requestDetails, serviceFee } from "./requests.js";
 import { staff } from "./users.js";
+import { MOCK_TODAY } from "@/utils/clock.js";
 
-export const receiptToday = "2026-10-26";
+export const receiptToday = MOCK_TODAY;
 
 // cancelled = ยกเลิก (ชำระซ้ำ คืนเงิน) — ยังไม่มีตัวอย่าง รอยืนยันว่ามีกรณีนี้หรือไม่ (Q-07)
 export const receiptStatuses = {

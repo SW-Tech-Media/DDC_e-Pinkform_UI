@@ -20,6 +20,7 @@ import { operators } from "@/mocks/operators.js";
 import { useReviewStore } from "@/stores/review.js";
 import { useSessionStore } from "@/stores/session.js";
 import { formatDate } from "@/utils/format.js";
+import { nowMs } from "@/utils/clock.js";
 
 const route = useRoute();
 const router = useRouter();
@@ -84,9 +85,9 @@ const statusAtOf = (r, status) => {
 };
 
 // สถานะล่าสุด (รวมผลอนุมัติ / ไม่อนุมัติที่บันทึกในรอบนี้) + เวลาที่ยังยกเลิกการอนุมัติได้
-const now = ref(Date.now());
+const now = ref(nowMs());
 let timer;
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 30000)));
+onMounted(() => (timer = setInterval(() => (now.value = nowMs()), 30000)));
 onBeforeUnmount(() => clearInterval(timer));
 const current = computed(() =>
   searchable.map((r) => {

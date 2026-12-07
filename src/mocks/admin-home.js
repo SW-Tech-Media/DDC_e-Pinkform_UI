@@ -1,7 +1,8 @@
 // ข้อมูลจำลองหน้าหลักเจ้าหน้าที่ (Figma D07 · Admin / Home – Overview)
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
 // วันที่ของภาพรวม
-export const overviewDate = "2026-10-26";
+export const overviewDate = MOCK_TODAY;
 
 // KPI 4 ใบ และสถานะคำขอวันนี้ คำนวณจากรายการคำขอใน AdminHomeView (ไม่ใช่ตัวเลขคงที่)
 
@@ -37,6 +38,6 @@ export const systemLinks = [
 export const pkiExpiring = { count: 2, daysLeft: 21 };
 
 // เวลาปัจจุบันของภาพ (ใช้คำนวณคำขอที่รอนาน)
-export const now = "2026-10-26T11:20:00+07:00";
+export const now = mockAt("11:20:00");
 // รอนานกว่านี้ (นาที) แสดง badge ส้ม
 export const longWaitMinutes = 120;

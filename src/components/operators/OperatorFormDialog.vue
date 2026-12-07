@@ -1,17 +1,21 @@
 <script setup>
 // Dialog เพิ่ม / แก้ไขผู้ประกอบการ — operator = null คือเพิ่มใหม่ · emit save(ข้อมูลใหม่)
+// ปิดแล้ว focus กลับปุ่มที่เปิด · Enter ในช่องข้อความ = บันทึก (แบบเดียวกับ AppDialog)
 import { computed, ref, watch } from "vue";
 import FieldLabel from "@/components/FieldLabel.vue";
 import { operatorsText as t } from "@/content/operators.js";
 import { common } from "@/content/common.js";
 import { operatorAccess, operatorServices, operatorTypes } from "@/mocks/operators.js";
 import { size } from "@/design/tokens.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
+import { submitOnEnter } from "@/utils/submit-on-enter.js";
 
 const props = defineProps({
   operator: { type: Object, default: null },
 });
 const emit = defineEmits(["save"]);
 const model = defineModel({ type: Boolean, default: false });
+useFocusReturn(model);
 
 const blank = { taxId: "", branch: "00000", nameTh: "", nameEn: "", type: "exporter", service: "certificate", nswId: "", access: "active", lastRequestAt: null };
 const form = ref({ ...blank });
@@ -37,7 +41,7 @@ const submit = async () => {
 
 <template>
   <v-dialog v-model="model" :max-width="size['dialog-md']">
-    <v-card class="pf-elevation-modal">
+    <v-card class="pf-elevation-modal" @keydown="submitOnEnter">
       <div class="px-6 py-5 pf-bordered-bottom">
         <h2 class="pf-type-h4 text-text-primary">{{ isEdit ? t.dialogs.editTitle : t.dialogs.addTitle }}</h2>
       </div>

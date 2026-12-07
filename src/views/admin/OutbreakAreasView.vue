@@ -21,10 +21,9 @@ import {
   outbreakAreas,
   outbreakDraft,
   outbreakFilterRange,
-  outbreakNow,
   outbreakToday,
 } from "@/mocks/outbreak-areas.js";
-import { formatDate, formatDateTime } from "@/utils/format.js";
+import { formatDate, formatDateTime, nowThaiIso } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 import { useDisplay } from "vuetify";
@@ -108,7 +107,7 @@ const shortName = (name) => {
   const [first, last = ""] = name.split(" ");
   return last ? `${first} ${last[0]}.` : first;
 };
-const recorderLine = computed(() => t.form.recorder(session.user.name, formatDateTime(outbreakNow)));
+const recorderLine = computed(() => t.form.recorder(session.user.name, formatDateTime(nowThaiIso())));
 
 // แถวที่กำลังแก้ไข หรืออยู่ในตำบลเดียวกับที่เลือกในฟอร์ม → ไฮไลต์
 const rowClass = (item) =>
@@ -133,7 +132,7 @@ const save = () => {
     ...form.value,
     summary: summarize(form.value.description),
     recorder: shortName(session.user.name),
-    recordedAt: outbreakNow,
+    recordedAt: nowThaiIso(),
   };
   if (editingId.value) {
     const i = rows.value.findIndex((r) => r.id === editingId.value);

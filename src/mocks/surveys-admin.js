@@ -1,7 +1,8 @@
 // ข้อมูลจำลองหน้า B-22 · จัดการแบบสอบถามและผล (เสนอเพิ่ม — ยังไม่มีใน Figma)
 // ด้านการประเมินสอดคล้องกับแบบฟอร์ม P-06 · แบบสอบถามความพึงพอใจ
+import { MOCK_TODAY } from "@/utils/clock.js";
 
-export const surveyToday = "2026-10-26";
+export const surveyToday = MOCK_TODAY;
 
 // ด้านการประเมิน (key ใช้ร่วมกันระหว่างคำถามและคำตอบ)
 export const surveyAspects = {

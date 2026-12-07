@@ -32,6 +32,7 @@ import {
 } from "@/mocks/operators.js";
 import { size } from "@/design/tokens.js";
 import { formatNumber } from "@/utils/format.js";
+import { nowThaiIso } from "@/utils/clock.js";
 import { useSessionStore } from "@/stores/session.js";
 
 const route = useRoute();
@@ -107,7 +108,7 @@ const notify = (text) => Object.assign(toast, { show: true, text });
 const logChange = (o, field, from, to) =>
   history.value.unshift({
     id: `h${Date.now()}${field}`,
-    at: new Date().toISOString(),
+    at: nowThaiIso(),
     taxId: o.taxId,
     company: o.nameTh,
     field,

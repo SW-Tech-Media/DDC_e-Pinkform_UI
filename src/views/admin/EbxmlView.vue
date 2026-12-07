@@ -19,9 +19,9 @@ import RetryHistory from "@/components/ebxml/RetryHistory.vue";
 import CpaDialog from "@/components/ebxml/CpaDialog.vue";
 import { buildHeaderXml, buildPayloadXml, ebxmlText as t } from "@/content/ebxml.js";
 import { common } from "@/content/common.js";
-import { directions, ebxmlNow, ebxmlToday, maxRetry, messages, messageTypes, sessionMessages } from "@/mocks/ebxml.js";
+import { directions, ebxmlToday, maxRetry, messages, messageTypes, sessionMessages } from "@/mocks/ebxml.js";
 import { pendingCodeNote } from "@/mocks/message-types.js";
-import { formatDate, formatNumber } from "@/utils/format.js";
+import { formatDate, formatNumber, nowThaiIso } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 import { usePaymentsStore } from "@/stores/payments.js";
@@ -148,7 +148,7 @@ const select = (m) => (selectedId.value = m.id);
 
 const resend = (m) => {
   const done = m.attempts.filter((a) => a.status !== "scheduled" && a.status !== "waitAck");
-  m.attempts = [...done, { time: ebxmlNow.slice(11, 19), label: t.detail.resendLabel(done.length + 1), status: "success" }];
+  m.attempts = [...done, { time: nowThaiIso().slice(11, 19), label: t.detail.resendLabel(done.length + 1), status: "success" }];
   m.status = "success";
   m.signature = true;
   selectedId.value = m.id;

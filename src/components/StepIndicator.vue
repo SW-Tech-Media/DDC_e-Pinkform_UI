@@ -2,6 +2,7 @@
 // ขั้นตอนแนวนอน (Figma: Stepper/Step, Stepper/Inline Step)
 // steps: [{ label, caption? }]  current: index ของขั้นปัจจุบัน (ขั้นก่อนหน้า = เสร็จแล้ว)
 // complete = ทุกขั้นเสร็จ
+// compact = แบบบรรทัดเดียว (หน้าเข้าสู่ระบบ) — จอแคบป้ายขั้นตอนตัดบรรทัดเอง ไม่ดันความกว้างจนล้นจอ
 defineProps({
   steps: { type: Array, required: true },
   current: { type: Number, default: 0 },
@@ -23,7 +24,7 @@ const labelClass = { done: "text-status-success-fg", current: "text-text-primary
     <template v-for="(s, i) in steps" :key="s.label">
       <li
         class="d-flex"
-        :class="compact ? 'align-center ga-2' : 'step flex-column align-center text-center flex-grow-1'"
+        :class="compact ? 'step--compact align-center ga-2' : 'step flex-column align-center text-center flex-grow-1'"
       >
         <span
           class="dot d-flex align-center justify-center rounded-circle pf-type-label-sm"
@@ -69,5 +70,11 @@ const labelClass = { done: "text-status-success-fg", current: "text-text-primary
 .connector--compact {
   margin-top: 0;
   max-width: calc(var(--pf-space-64));
+}
+.step--compact {
+  min-width: 0;
+}
+.step--compact > span:last-child {
+  min-width: 0;
 }
 </style>

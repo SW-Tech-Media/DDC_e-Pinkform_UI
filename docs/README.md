@@ -35,7 +35,7 @@
 | `test/` | qa-engineer | Test plan, test case (TC-xxx), รายงานผลทดสอบ |
 | `ops/` | devops-engineer | Environment, CI/CD, Backup/DR, Monitoring |
 
-Security reviewer ไม่มีโฟลเดอร์ของตัวเอง — รายงานผลรีวิวในบทสนทนา และประเด็นที่ต้องแก้ส่งต่อเจ้าของงาน
+Code reviewer และ Security reviewer ไม่มีโฟลเดอร์ของตัวเอง — รายงานผลรีวิวในบทสนทนา และประเด็นที่ต้องแก้ส่งต่อเจ้าของงาน
 
 ## แหล่งความจริง (ถ้าข้อมูลขัดกัน ให้ยึดตามนี้ และแจ้งเจ้าของอีกฝั่งให้แก้ตาม)
 
@@ -58,8 +58,11 @@ Security reviewer ไม่มีโฟลเดอร์ของตัวเ�
 3. **ux-ui-designer** — spec หน้าจอจาก Design System
 4. **backend-developer** (+ **integration-engineer**) — อัปเดต OpenAPI / data model / state machine
 5. **frontend-developer** — ทำหน้าจอผ่านชั้น `src/api/` (mock ตาม contract จนกว่า backend พร้อม)
-6. **qa-engineer** — test case และทดสอบหน้าจอจริง
-7. **security-reviewer** — รีวิวก่อน merge งานที่แตะสิทธิ์ ข้อมูลส่วนบุคคล หรือการเชื่อมภายนอก
+6. **code-reviewer** — รีวิว diff หาบั๊ก การถดถอย และการละเมิดแบบแผน ถ้ามีข้อ "ต้องแก้" ส่งกลับข้อ 5 แล้วรีวิวซ้ำ
+7. **qa-engineer** — test case และทดสอบหน้าจอจริง ถ้าไม่ผ่านส่งกลับข้อ 5 → 6 → 7 จนผ่าน
+8. **security-reviewer** — รีวิวก่อน merge งานที่แตะสิทธิ์ ข้อมูลส่วนบุคคล หรือการเชื่อมภายนอก
+9. **session หลัก** — เมื่อผู้ใช้สั่ง: ขึ้นเลขเวอร์ชัน + patch notes (`package.json`, `src/content/patch-notes.js`) แล้ว commit / push
+10. **devops-engineer** — เมื่อมีการ deploy / เปลี่ยน environment
 
 ## การประสานงาน
 

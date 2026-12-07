@@ -4,9 +4,12 @@ import { ref } from "vue";
 import StatusBadge from "./StatusBadge.vue";
 import { changeTypes, patchNotes, patchNotesText } from "@/content/patch-notes.js";
 import { formatThaiDate } from "@/utils/format.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
 
 const open = defineModel({ type: Boolean, default: false });
 const expanded = ref([patchNotes[0]?.version]);
+// ปิดแล้ว focus กลับปุ่มที่เปิด (เช่น ป้ายเวอร์ชัน)
+useFocusReturn(open);
 </script>
 
 <template>

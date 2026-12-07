@@ -1,9 +1,10 @@
 // ข้อมูลจำลองหน้า B-21 · จัดการเนื้อหาเว็บไซต์ (ข่าว / กฎหมาย / คู่มือ) — เสนอเพิ่ม ยังไม่มีใน Figma
 // ข่าว 3 รายการแรกตรงกับ news ใน mocks/portal.js (newsId ใช้เปิดหน้าตัวอย่าง P-04)
 import { news } from "./portal.js";
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
-export const contentToday = "2026-10-26";
-export const contentNow = "2026-10-26T10:15:00";
+export const contentToday = MOCK_TODAY;
+export const contentNow = mockAt("10:15:00", { zone: false });
 
 export const contentSections = ["news", "laws", "manuals"];
 

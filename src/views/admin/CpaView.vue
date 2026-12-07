@@ -16,8 +16,8 @@ import CpaFormDialog from "@/components/cpa/CpaFormDialog.vue";
 import ConnectionTestDialog from "@/components/cpa/ConnectionTestDialog.vue";
 import { buildCpaXml, cpaText as t } from "@/content/cpa.js";
 import { common } from "@/content/common.js";
-import { cpaList, cpaNow, cpaStatuses, ownPartyId } from "@/mocks/cpa.js";
-import { formatDateTime } from "@/utils/format.js";
+import { cpaList, cpaStatuses, ownPartyId } from "@/mocks/cpa.js";
+import { formatDateTime, nowThaiIso } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 
@@ -70,7 +70,7 @@ const openEditor = (c) => Object.assign(editor, { open: true, cpa: c });
 const save = (data, note) => {
   const target = list.value.find((c) => c.id === editor.cpa.id);
   Object.assign(target, data);
-  target.history.unshift({ version: data.version, at: cpaNow, by: session.user.name, note });
+  target.history.unshift({ version: data.version, at: nowThaiIso(), by: session.user.name, note });
   notify(t.form.saved(target.id, data.version));
 };
 

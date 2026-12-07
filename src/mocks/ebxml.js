@@ -9,11 +9,12 @@ import { messageTypes } from "./message-types.js";
 import { paymentRow } from "./payments.js";
 import { paymentRefOf, requestDetails, requests } from "./requests.js";
 import { thnswDecided, thnswRequests } from "./thnsw.js";
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
 export { messageTypes };
 
-export const ebxmlToday = "2026-10-26";
-export const ebxmlNow = "2026-10-26T11:24:30+07:00";
+export const ebxmlToday = MOCK_TODAY;
+export const ebxmlNow = mockAt("11:24:30");
 export const maxRetry = 5;
 
 export const directions = {

@@ -26,6 +26,7 @@ import { reportsText as t } from "@/content/reports.js";
 import { buildReport, chartBuckets, defaultReportRange, reportToday, savedReports } from "@/mocks/reports.js";
 import { formatDate, formatDateTime, formatMoney, formatNumber, formatShortThaiDate, formatThaiDate } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
+import { nowThaiIso } from "@/utils/clock.js";
 
 const route = useRoute();
 const { smAndDown } = useDisplay();
@@ -50,7 +51,9 @@ const rows = computed(() => buildReport(applied.value.type, applied.value.range)
 const headers = computed(() => def.value.headers);
 
 // ---------- จัดรูปแบบ ----------
+// null = ยังไม่มีค่า (เช่น ยอดธนาคารของรอบที่ยังไม่มีไฟล์ที่เทียบได้) → "–"
 const fmt = (value, format) => {
+  if (value === null || value === undefined) return t.preview.noValue;
   if (format === "money") return formatMoney(value);
   if (format === "number") return formatNumber(value);
   if (format === "percent") return formatMoney(value);
@@ -62,7 +65,8 @@ const fmt = (value, format) => {
 const totals = computed(() =>
   def.value.totals.map((key) => {
     const h = headers.value.find((x) => x.key === key);
-    const sum = rows.value.reduce((a, r) => a + r[key], 0);
+    const values = rows.value.map((r) => r[key]).filter((v) => v !== null && v !== undefined);
+    const sum = values.length ? values.reduce((a, v) => a + v, 0) : null;
     return { label: h.title, value: fmt(sum, h.format) };
   })
 );
@@ -77,7 +81,7 @@ const chart = computed(() => {
   let data;
   if (c.labelKey) {
     labels = rows.value.map((r) => r[c.labelKey]);
-    data = keys.map((k) => rows.value.map((r) => r[k]));
+    data = keys.map((k) => rows.value.map((r) => r[k] ?? 0));
   } else {
     const { monthly, buckets } = chartBuckets(rows.value, keys);
     const crossMonth = new Set(buckets.map((b) => b.bucket.slice(0, 7))).size > 1;
@@ -97,6 +101,7 @@ const chart = computed(() => {
 // ---------- ส่งออก ----------
 const fileName = computed(() => `report-${def.value.file}_${applied.value.range[0]}_${applied.value.range[1]}`);
 const csvCell = (row, h) => {
+  if (row[h.key] === null || row[h.key] === undefined) return "";
   if (h.format === "date") return formatDate(row[h.key]);
   if (h.format === "status") return t.statuses[row[h.key]].label;
   if (h.format === "percent") return row[h.key].toFixed(2);
@@ -114,7 +119,7 @@ const exportExcel = () => notify(t.actions.excelDone(fileName.value));
 
 // ---------- รายงานที่บันทึกไว้ ----------
 const saved = ref(savedReports.map((r) => ({ ...r, range: [...r.range] })));
-const nowIso = () => `${reportToday}T${new Date().toTimeString().slice(0, 8)}`;
+const nowIso = () => nowThaiIso().slice(0, 19);
 
 const openSaved = (r) => {
   Object.assign(draft, { type: r.type, range: [...r.range] });
@@ -230,13 +235,14 @@ const notify = (text) => Object.assign(snack, { show: true, text });
                   v-else
                   :class="{
                     'pf-type-body-sm-strong': h.format === 'money',
-                    'text-status-danger-fg': h.key === 'diff' && item[h.key] !== 0,
+                    'text-status-danger-fg': h.key === 'diff' && !!item[h.key],
                   }"
                 >
                   {{ fmt(item[h.key], h.format) }}
                 </span>
               </template>
             </AppDataTable>
+            <p v-if="def.note" class="pf-type-caption text-text-tertiary px-6 py-4 pf-bordered-top">{{ def.note }}</p>
           </template>
 
           <EmptyState

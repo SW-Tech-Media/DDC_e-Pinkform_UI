@@ -33,10 +33,11 @@ export function parseReconFile(text, expected = {}) {
   const [trailer] = trailers;
   const numbersOk = (count, total) => COUNT.test(count ?? "") && AMOUNT.test(total ?? "");
   if (heads.length !== 1 || trailers.length !== 1 || head.length < 5 || trailer.length < 3 || rows.some((r) => !["H", "D", "T"].includes(r[0]))) return fail("structure");
-  if (!numbersOk(head[3], head[4]) || !numbersOk(trailer[1], trailer[2]) || details.some((d) => !d.ref1 || !d.ref2)) return fail("structure");
-  const header = { billerId: head[1], date: head[2], count: Number(head[3]), total: Number(head[4]) };
   // จำนวนเงินรายรายการ: ตัวเลขทศนิยมไม่เกิน 2 ตำแหน่ง และมากกว่า 0 (ไม่รับค่าว่าง / ติดลบ)
-  if (raw.some((r) => !AMOUNT.test(r[7] ?? "") || Number(r[7]) <= 0)) return fail("amount", header);
+  // ตรวจก่อนยอดรวมของ Header / Trailer — ไฟล์ที่มีจำนวนเงินติดลบ ยอดรวมก็ติดลบตาม ต้องแจ้งสาเหตุที่ต้นทาง (จำนวนเงินไม่ถูกต้อง)
+  const header = { billerId: head[1], date: head[2], count: Number(head[3]), total: Number(head[4]) };
+  if (raw.some((r) => !AMOUNT.test(r[7] ?? "") || Number(r[7]) <= 0)) return fail("amount", numbersOk(head[3], head[4]) ? header : null);
+  if (!numbersOk(head[3], head[4]) || !numbersOk(trailer[1], trailer[2]) || details.some((d) => !d.ref1 || !d.ref2)) return fail("structure");
   if (expected.billerId && header.billerId !== expected.billerId) return fail("biller", header);
   if (expected.date && header.date !== expected.date.replaceAll("-", "")) return fail("date", header);
   if (header.count !== details.length) return fail("count", header);

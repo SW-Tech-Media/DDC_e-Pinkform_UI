@@ -5,10 +5,11 @@
 import { banks } from "./banks.js";
 import { paymentRefOf, requestDetails, requests } from "./requests.js";
 import { operators } from "./operators.js";
+import { MOCK_TODAY } from "@/utils/clock.js";
 
 export { banks };
 
-export const paymentToday = "2026-10-26";
+export const paymentToday = MOCK_TODAY;
 
 // ธนาคารของคำสั่งชำระที่เกิดจากการอนุมัติในรอบนี้ (คำขอรอพิจารณายังไม่มีข้อมูลธนาคาร)
 // ชั่วคราวจนกว่าจะมี API — ธนาคาร / Ref.2 จริงได้จากผลตอบกลับของธนาคารผ่าน NSW

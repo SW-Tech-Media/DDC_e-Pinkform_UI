@@ -2,9 +2,10 @@
 // รายการรอพิจารณามาจาก operators.js แล้วเติมรายละเอียดคำขอขึ้นทะเบียนจาก NSW (บริษัท / NSP / ผลตรวจ ebXML)
 import { thnswPending } from "./operators.js";
 import { messageTypes, nspServiceCodes } from "./message-types.js";
+import { MOCK_NOW, MOCK_TODAY } from "@/utils/clock.js";
 
-export const thnswToday = "2026-10-26";
-export const thnswNow = "2026-10-26T14:20:00+07:00";
+export const thnswToday = MOCK_TODAY;
+export const thnswNow = MOCK_NOW;
 
 // ผู้ให้บริการ NSP ที่ผู้ประกอบการเลือกใช้ส่งข้อมูลผ่าน NSW
 export const nspProviders = {

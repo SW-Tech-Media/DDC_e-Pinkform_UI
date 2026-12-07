@@ -1,8 +1,9 @@
 // ข้อมูลจำลองหน้า B-24 · ติดตามการเชื่อมโยง API (เสนอเพิ่ม — TOR 4.6.1 ส่วน API)
 import { paymentRefOf, requestDetails, requests, serviceFee } from "./requests.js";
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
-export const apiToday = "2026-10-26";
-export const apiNow = "2026-10-26T11:30:00";
+export const apiToday = MOCK_TODAY;
+export const apiNow = mockAt("11:30:00", { zone: false });
 
 export const apiStats = { calls: 4812, successRate: "99.2%", avgMs: 182, errors: 38 };
 

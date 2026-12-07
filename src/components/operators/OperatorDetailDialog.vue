@@ -9,12 +9,15 @@ import { operatorAccess, operatorServices, operatorTypes } from "@/mocks/operato
 import { size } from "@/design/tokens.js";
 import { formatDate } from "@/utils/format.js";
 import { useDisplay } from "vuetify";
+import { useFocusReturn } from "@/utils/focus-return.js";
 
 const props = defineProps({
   operator: { type: Object, default: null },
 });
 const emit = defineEmits(["edit"]);
 const model = defineModel({ type: Boolean, default: false });
+// ปิดแล้ว focus กลับปุ่ม "ดู" ของแถว — กด "แก้ไข" แล้ว Dialog ฟอร์มที่เปิดต่อคืน focus ตามสายเดียวกัน
+useFocusReturn(model);
 const { smAndUp } = useDisplay();
 
 const c = t.columns;

@@ -1,7 +1,8 @@
 // ข้อมูลจำลองหน้า D17 · จัดการใบรับรองอิเล็กทรอนิกส์ (PKI) (ตาม Figma node 22:5813)
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
-export const pkiToday = "2026-10-26";
-export const pkiNow = "2026-10-26T11:20:00";
+export const pkiToday = MOCK_TODAY;
+export const pkiNow = mockAt("11:20:00", { zone: false });
 export const nearExpiryDays = 30;
 
 // ประเภทใบรับรอง → แท็บ (organization แสดงเฉพาะแท็บ "ทั้งหมด")
@@ -102,7 +103,7 @@ export const certificates = [
 ];
 
 // วันเวลาที่ระบบส่งอีเมลแจ้งเตือนครั้งล่าสุด
-export const lastAlertAt = "2026-10-26T08:00:00";
+export const lastAlertAt = mockAt("08:00:00", { zone: false });
 
 // ค่าเริ่มต้นของแผง "ตั้งค่าการแจ้งเตือน"
 export const alertSettings = {

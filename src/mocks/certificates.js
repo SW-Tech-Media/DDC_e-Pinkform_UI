@@ -2,8 +2,9 @@
 // eLicensing ใช้ key ใน eLicensingStatuses
 import { catalogue, consignees, requestDetails, requests } from "./requests.js";
 import { operators } from "./operators.js";
+import { MOCK_TODAY } from "@/utils/clock.js";
 
-export const certificateToday = "2026-10-26";
+export const certificateToday = MOCK_TODAY;
 
 // สถานะการส่งข้อมูลใบรับรองฯ ไประบบ e-Licensing กรมศุลกากร (ผ่าน ebXML Gateway)
 export const eLicensingStatuses = {

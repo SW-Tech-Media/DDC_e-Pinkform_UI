@@ -9,6 +9,7 @@ import { reviewText } from "@/content/review.js";
 import { useAuditStore } from "@/stores/audit.js";
 import { usePaymentsStore } from "@/stores/payments.js";
 import { nowThaiIso } from "@/utils/format.js";
+import { nowMs } from "@/utils/clock.js";
 
 const statusByRef = Object.fromEntries(requests.map((r) => [r.ref, r.status]));
 const replyByCode = Object.fromEntries(replyMessages.map((m) => [m.code, m]));
@@ -156,7 +157,7 @@ export const useReviewStore = defineStore("review", {
     undoApproval(ref, by, reason) {
       const r = this.ensure(ref);
       const deadline = this.undoDeadline(ref);
-      if (!deadline || deadline <= Date.now()) return false;
+      if (!deadline || deadline <= nowMs()) return false;
       const at = nowThaiIso();
       const cancelled = usePaymentsStore().cancelOrder(ref, at, reason);
       r.decision = null;

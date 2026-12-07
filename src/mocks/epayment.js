@@ -7,13 +7,14 @@ import { banks } from "./banks.js";
 import { payments } from "./payments.js";
 import { masterRows } from "./master-data.js";
 import { cpaList } from "./cpa.js";
+import { MOCK_TODAY, addDaysIso, mockAt } from "@/utils/clock.js";
 
 export { banks };
 
 // เวลาอ้างอิงของ mock (ตรงกับ cpaNow / paymentToday)
-export const epaymentNow = "2026-10-26T11:30:00+07:00";
-export const epaymentToday = "2026-10-26";
-export const epaymentTomorrow = "2026-10-27";
+export const epaymentNow = mockAt("11:30:00");
+export const epaymentToday = MOCK_TODAY;
+export const epaymentTomorrow = addDaysIso(MOCK_TODAY, 1);
 
 // ลำดับธนาคารที่แสดง (A → B → C)
 export const bankCodes = ["006", "014", "002"];

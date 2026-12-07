@@ -1,5 +1,6 @@
 // ข้อมูลจำลองหน้า D15 · ผู้ใช้งานและสิทธิ์ (ตาม Figma node 20:4630)
 import { adminNav } from "@/content/navigation.js";
+import { mockAt } from "@/utils/clock.js";
 
 export const groups = {
   service: "ฝ่ายบริการ",
@@ -133,4 +134,4 @@ export const userHistory = [
   { id: 7, at: "2026-10-18T09:00:00", actor: "ธนกร ศรีสุข", action: "ปิดใช้งานบัญชี", target: "มาลัย ทองประเสริฐ", detail: "โอนย้ายหน่วยงาน" },
 ];
 
-export const usersNow = "2026-10-26T11:30:00";
+export const usersNow = mockAt("11:30:00", { zone: false });

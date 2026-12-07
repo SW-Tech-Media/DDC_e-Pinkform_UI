@@ -7,9 +7,10 @@ import { receiptSigners } from "./receipts.js";
 import { paymentRefOf, requestDetails, requests, serviceFee } from "./requests.js";
 import { staff } from "./users.js";
 import { formatDate, formatMoney } from "@/utils/format.js";
+import { MOCK_TODAY, mockAt } from "@/utils/clock.js";
 
-export const syncToday = "2026-10-26";
-export const syncNow = "2026-10-26T11:30:00";
+export const syncToday = MOCK_TODAY;
+export const syncNow = mockAt("11:30:00", { zone: false });
 
 export const syncDocTypes = {
   certificate: { label: "ใบรับรองฯ", tone: "info" },

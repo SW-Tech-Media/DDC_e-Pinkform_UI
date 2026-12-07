@@ -23,7 +23,9 @@ const props = defineProps({
 defineEmits(["click:row"]);
 
 const slots = useSlots();
-const cellSlots = computed(() => Object.keys(slots).filter((n) => n.startsWith("item.") || n.startsWith("header.")));
+// อ่านใหม่ทุกครั้งที่ render (ไม่ใช้ computed — useSlots() ไม่ reactive) — หน้าที่สร้าง slot ตาม headers ที่เปลี่ยนได้ (เช่น เปลี่ยนประเภทรายงาน)
+// ต้องได้ชื่อ slot ชุดใหม่ ไม่เช่นนั้นคอลัมน์ใหม่แสดงค่าดิบ
+const cellSlots = () => Object.keys(slots).filter((n) => n.startsWith("item.") || n.startsWith("header."));
 
 const page = ref(1);
 const itemsPerPage = ref(props.perPage);
@@ -76,7 +78,7 @@ onBeforeUnmount(() => {
       :class="{ 'pf-table--clipped': clipped }"
       @click:row="(e, { item }) => $emit('click:row', item)"
     >
-      <template v-for="name in cellSlots" :key="name" #[name]="slotProps">
+      <template v-for="name in cellSlots()" :key="name" #[name]="slotProps">
         <slot :name="name" v-bind="slotProps" />
       </template>
       <template #no-data>

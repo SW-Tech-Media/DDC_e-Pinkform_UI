@@ -14,7 +14,8 @@ const props = defineProps({
 
 const top = computed(() => {
   if (props.max) return props.max;
-  const peak = Math.max(1, ...props.series.flatMap((s) => s.data));
+  // ค่าน้อยที่สุดของแกน = จำนวนช่อง tick เพื่อให้เส้นแกนเป็นจำนวนเต็มไม่ซ้ำกัน (ข้อมูลเป็นศูนย์ทั้งหมดก็ยังได้แกน 0–ticks)
+  const peak = Math.max(props.ticks, ...props.series.flatMap((s) => s.data));
   const step = 10 ** Math.floor(Math.log10(peak));
   return Math.ceil(peak / step) * step;
 });
@@ -35,11 +36,11 @@ const fmt = (v) => v.toLocaleString("th-TH");
     </div>
     <div class="d-flex ga-3">
       <div class="axis d-flex flex-column justify-space-between text-end pf-type-caption text-text-tertiary">
-        <span v-for="t in tickValues" :key="t">{{ fmt(t) }}</span>
+        <span v-for="(t, i) in tickValues" :key="i">{{ fmt(t) }}</span>
       </div>
       <div class="flex-grow-1">
         <div class="plot position-relative d-flex align-end justify-space-around ga-1">
-          <div v-for="t in tickValues" :key="`g${t}`" class="gridline" :style="{ bottom: pct(t) }" />
+          <div v-for="(t, i) in tickValues" :key="`g${i}`" class="gridline" :style="{ bottom: pct(t) }" />
           <div v-for="(label, i) in labels" :key="label" class="group d-flex align-end justify-center h-100">
             <div
               v-for="s in series"

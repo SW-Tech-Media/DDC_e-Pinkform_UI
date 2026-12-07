@@ -1,12 +1,13 @@
 <script setup>
 // แท็บ "เอกสารประกอบ" ของ D10 — รายการไฟล์แนบ ดู / ดาวน์โหลด (จำลอง)
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import IconTile from "@/components/IconTile.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import { reviewText } from "@/content/review.js";
 import { common } from "@/content/common.js";
 import { formatDateTime } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
 
 defineProps({
   documents: { type: Array, required: true },
@@ -14,6 +15,8 @@ defineProps({
 const emit = defineEmits(["download"]);
 const t = reviewText.documents;
 const viewing = ref(null);
+// ปิดแล้ว focus กลับปุ่ม "ดู" ของเอกสารนั้น
+useFocusReturn(computed(() => !!viewing.value));
 </script>
 
 <template>

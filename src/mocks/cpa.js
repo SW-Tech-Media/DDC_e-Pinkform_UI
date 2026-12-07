@@ -2,8 +2,9 @@
 // CPA ID / PartyId สอดคล้องกับ mocks/ebxml.js และใบรับรองใน mocks/pki.js
 // ตาม Flow 3 / 10 / 11 ข้อความทั้งหมดรับ-ส่งผ่าน NSW (B-17 ใช้ NSW_DDC_CPA_v2) — CPA ของธนาคาร / e-Licensing / NSP คงไว้สำหรับกรณีเชื่อมตรง
 // ชั่วคราวจนกว่าจะมี API: รอยืนยันว่าต้องมี CPA ตรงกับคู่ค้าเหล่านี้หรือไม่ (Q-10)
+import { mockAt } from "@/utils/clock.js";
 
-export const cpaNow = "2026-10-26T11:30:00";
+export const cpaNow = mockAt("11:30:00", { zone: false });
 
 export const cpaStatuses = {
   active: { label: "ใช้งาน", tone: "success" },

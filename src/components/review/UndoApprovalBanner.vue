@@ -8,6 +8,9 @@ import IconTile from "@/components/IconTile.vue";
 import { reviewText } from "@/content/review.js";
 import { formatDateTime } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
+import { nowMs } from "@/utils/clock.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
+import { submitOnEnter } from "@/utils/submit-on-enter.js";
 
 const props = defineProps({
   decision: { type: Object, required: true }, // { at, by, paymentId? }
@@ -18,9 +21,10 @@ const emit = defineEmits(["undo"]);
 const t = reviewText.decided;
 const d = reviewText.undoDialog;
 
-const now = ref(Date.now());
+// เวลาของ Prototype (utils/clock.js) — กำหนดเวลายกเลิกคำนวณจากเวลาอนุมัติที่บันทึกด้วยนาฬิกาเดียวกัน
+const now = ref(nowMs());
 let timer;
-onMounted(() => (timer = setInterval(() => (now.value = Date.now()), 1000)));
+onMounted(() => (timer = setInterval(() => (now.value = nowMs()), 1000)));
 onBeforeUnmount(() => clearInterval(timer));
 
 const left = computed(() => Math.max(0, props.deadline - now.value));
@@ -31,6 +35,8 @@ const countdown = computed(() => {
 });
 
 const dialog = ref(false);
+// ปิดแล้ว focus กลับปุ่ม "ยกเลิกการอนุมัติ" (ยกเลิกสำเร็จแล้วแถบนี้หายไป → กล่องที่ใกล้ที่สุด) · ช่องเหตุผลเป็น textarea: Enter ขึ้นบรรทัดใหม่
+useFocusReturn(dialog);
 const reason = ref("");
 const form = ref(null);
 const rules = [(v) => !!v?.trim() || d.required];
@@ -63,7 +69,7 @@ const submit = async () => {
   </AlertBox>
 
   <v-dialog v-model="dialog" :max-width="size['dialog-md']">
-    <v-card class="pf-elevation-modal pa-6">
+    <v-card class="pf-elevation-modal pa-6" @keydown="submitOnEnter">
       <div class="d-flex align-start ga-4 mb-5">
         <IconTile icon="fas fa-rotate-left" tone="red" />
         <div>

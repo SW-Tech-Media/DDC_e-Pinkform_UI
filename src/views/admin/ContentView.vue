@@ -15,7 +15,7 @@ import ConfirmDialog from "@/components/ConfirmDialog.vue";
 import ContentFormDialog from "@/components/content-admin/ContentFormDialog.vue";
 import { contentAdminText as t } from "@/content/content-admin.js";
 import { contentCategories, contentItems, contentNow, contentSections, contentStatuses } from "@/mocks/content-admin.js";
-import { formatDate, formatDateTime } from "@/utils/format.js";
+import { formatDate, formatDateTime, nowThaiIso } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
 import { useSessionStore } from "@/stores/session.js";
 
@@ -65,7 +65,7 @@ const preview = (c) => window.open(router.resolve(previewTo(c)).href, "_blank");
 const editor = reactive({ open: false, item: null });
 const openEditor = (item = null) => Object.assign(editor, { open: true, item });
 const save = (data) => {
-  const stamp = { editor: session.user.name, updatedAt: contentNow };
+  const stamp = { editor: session.user.name, updatedAt: nowThaiIso() };
   if (editor.item) {
     Object.assign(list.value.find((c) => c.id === editor.item.id), data, stamp);
     notify(t.form.updated(data.title));

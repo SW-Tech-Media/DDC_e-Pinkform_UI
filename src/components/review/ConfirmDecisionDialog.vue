@@ -14,6 +14,7 @@ import SecondaryButton from "@/components/SecondaryButton.vue";
 import { reviewText } from "@/content/review.js";
 import { formatMoney } from "@/utils/format.js";
 import { size } from "@/design/tokens.js";
+import { useFocusReturn } from "@/utils/focus-return.js";
 
 const props = defineProps({
   detail: { type: Object, required: true },
@@ -25,6 +26,8 @@ const props = defineProps({
   blocked: { type: String, default: "" },
 });
 const open = defineModel({ type: Boolean, default: false });
+// ปิดแล้ว focus กลับปุ่มที่เปิด (ไม่มีฟอร์ม — ยืนยันด้วยปุ่ม)
+useFocusReturn(open);
 const emit = defineEmits(["confirm"]);
 const t = reviewText.preview;
 const r = reviewText.rejectDialog;
