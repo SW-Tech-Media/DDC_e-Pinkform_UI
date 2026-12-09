@@ -3,7 +3,7 @@
 ระบบบริการใบรับรองแหล่งผลิตแหล่งกำเนิดอาหารปลอดโรค (DDC e-Pinkforms) ผ่านระบบ National Single Window (NSW)
 หน่วยงาน: กองโรคติดต่อทั่วไป กรมควบคุมโรค
 
-> แหล่งข้อมูล: `0_Doc/PinkForms TOR_New v.4_11-9-69.docx`, `1_Flow/DDC_ePinkforms_Flow.drawio`, `2_รายการหน้าจอ/รายการหน้าจอ_DDC_ePinkforms.xlsx`, `4_เอกสารอธิบาย/คำอธิบายสถาปัตยกรรมระบบ_DDC_ePinkforms.docx`
+> แหล่งข้อมูล: `0_Doc/TOR/PinkForms TOR_New v.4_11-9-69.docx`, `1_Flow/DDC_ePinkforms_Flow.drawio`, `2_รายการหน้าจอ/รายการหน้าจอ_DDC_ePinkforms.xlsx`, `4_เอกสารอธิบาย/คำอธิบายสถาปัตยกรรมระบบ_DDC_ePinkforms.docx`
 > เลขข้อในวงเล็บ (เช่น TOR 4.4.2) อ้างอิงตาม TOR ฉบับ v.4 (11-9-69)
 
 ---
