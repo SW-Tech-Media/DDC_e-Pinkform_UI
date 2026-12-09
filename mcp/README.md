@@ -14,7 +14,7 @@ MCP server สำหรับให้ AI (Claude Code, Claude Desktop ฯลฯ
 ต้องมี Node.js 18 ขึ้นไป
 
 ```bash
-cd "Output/5_Prototype/mcp"
+cd "5_Prototype/mcp"
 npm install
 npm test        # ทดสอบ server กับไฟล์ md จริง
 ```
@@ -50,7 +50,7 @@ claude mcp add --transport http pinkforms-docs http://192.168.x.x:3333/mcp
 รันจากโฟลเดอร์โปรเจกต์ (Pinkform Proposal):
 
 ```bash
-claude mcp add pinkforms-docs -- node "$(pwd)/Output/5_Prototype/mcp/src/index.js"
+claude mcp add pinkforms-docs -- node "$(pwd)/5_Prototype/mcp/src/index.js"
 ```
 
 หรือเพิ่มใน `.mcp.json` ของโปรเจกต์ (ใช้ร่วมกันทั้งทีม):
@@ -60,7 +60,7 @@ claude mcp add pinkforms-docs -- node "$(pwd)/Output/5_Prototype/mcp/src/index.j
   "mcpServers": {
     "pinkforms-docs": {
       "command": "node",
-      "args": ["Output/5_Prototype/mcp/src/index.js"]
+      "args": ["5_Prototype/mcp/src/index.js"]
     }
   }
 }
@@ -75,7 +75,7 @@ claude mcp add pinkforms-docs -- node "$(pwd)/Output/5_Prototype/mcp/src/index.j
   "mcpServers": {
     "pinkforms-docs": {
       "command": "node",
-      "args": ["/path/to/Pinkform Proposal/Output/5_Prototype/mcp/src/index.js"]
+      "args": ["/path/to/Pinkform Proposal/5_Prototype/mcp/src/index.js"]
     }
   }
 }
